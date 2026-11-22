@@ -1,0 +1,427 @@
+# Project Context: Real-Time AI Headphone Detection System
+
+## 1. Project Overview
+
+Build a real-time AI-powered Headphone Detection Application using JavaScript, NestJS, Transformers.js, and Microsoft's Florence-2 Vision-Language Model (VLM).
+
+The application will use a laptop webcam to capture live video and determine whether a person is wearing:
+
+- Over-ear headphones
+- Wireless earbuds
+- Wired earphones
+- No headphones or earphones
+
+The application is designed for single-person detection.
+
+The primary goal is to run Florence-2 locally without sending webcam images to external AI services.
+
+## 2. Technology Stack
+
+### Backend
+- Node.js
+- NestJS
+- TypeScript
+- Transformers.js (`@huggingface/transformers`)
+- Florence-2 ONNX model
+- ONNX Runtime
+
+### Frontend
+- JavaScript / TypeScript
+- HTML5
+- CSS3
+- Browser MediaDevices API
+- HTML Canvas API
+
+### AI Model
+Use:
+
+`onnx-community/Florence-2-base`
+
+Hugging Face model:
+https://huggingface.co/onnx-community/Florence-2-base
+
+Transformers.js documentation:
+https://huggingface.co/docs/transformers.js
+
+Florence-2 is a vision-language model capable of image understanding and open-vocabulary object detection.
+
+Use the `<OPEN_VOCABULARY_DETECTION>` task where appropriate.
+
+## 3. Application Architecture
+
+Implement a client-server architecture.
+
+### Frontend responsibilities
+
+1. Request laptop webcam access using `navigator.mediaDevices.getUserMedia()`.
+2. Display the live webcam feed.
+3. Capture video frames at a configurable interval.
+4. Send captured frames to the NestJS backend.
+5. Receive AI inference results.
+6. Display detection results and confidence information.
+7. Draw bounding boxes around detected accessories when coordinates are available.
+8. Provide Start Camera and Stop Camera controls.
+
+### Backend responsibilities
+
+1. Build a NestJS application.
+2. Load Florence-2 using Transformers.js.
+3. Initialize the model once when the application starts.
+4. Keep the model in memory instead of reloading it for every request.
+5. Receive image frames from the frontend.
+6. Convert images into the format expected by Transformers.js.
+7. Execute Florence-2 inference.
+8. Parse and normalize model output.
+9. Return structured JSON detection results.
+10. Handle invalid images, model-loading failures, and inference errors.
+
+Important: Run inference locally on the backend. Do not use Hugging Face hosted inference APIs.
+
+The frontend should never access model files or inference internals directly.
+
+## 4. AI Detection Requirements
+
+Use Florence-2's open-vocabulary detection capability to investigate the following target categories:
+
+- headphones
+- earbuds
+- earphones
+- person wearing headphones
+- person wearing earbuds
+
+The system must distinguish between:
+
+1. Headphones detected
+2. Earbuds detected
+3. Wired earphones detected
+4. No accessories detected
+5. Uncertain / unable to determine
+
+Do not assume that Florence-2 can reliably distinguish all these classes out of the box.
+
+Evaluate the model using real webcam images before deciding the final classification strategy.
+
+If Florence-2's open-vocabulary detection is insufficient, investigate combining it with its image-captioning or visual-question-answering capabilities.
+
+Do not interpret an empty detection result as definitive proof that the person is not wearing headphones.
+
+## 5. AI Inference Requirements
+
+Load the model once during NestJS application initialization.
+
+Use the Transformers.js Florence-2 APIs:
+
+- Florence2ForConditionalGeneration
+- AutoProcessor
+- RawImage
+
+Investigate and implement the exact API signatures supported by the installed Transformers.js version and selected ONNX model.
+
+The inference pipeline should:
+
+1. Accept an uploaded image frame.
+2. Decode the image.
+3. Resize it appropriately while maintaining aspect ratio.
+4. Construct the open-vocabulary detection prompt.
+5. Run Florence-2 inference.
+6. Decode generated output.
+7. Run Florence-2 post-processing.
+8. Normalize the output into application-specific JSON.
+9. Dispose of temporary tensors where applicable.
+
+Use configurable model precision and execution providers.
+
+Start with a compatible CPU configuration, then investigate ONNX Runtime WebGPU or other supported acceleration options.
+
+Do not assume GPU acceleration is available on every machine.
+
+## 6. Backend API Design
+
+Create the following REST endpoints.
+
+### GET /api/health
+
+Return:
+
+{
+  "status": "ok",
+  "modelLoaded": true,
+  "model": "Florence-2-base"
+}
+
+### GET /api/model/status
+
+Return the model loading state:
+
+{
+  "loaded": true,
+  "loading": false,
+  "modelName": "onnx-community/Florence-2-base",
+  "device": "cpu"
+}
+
+### POST /api/detection/analyze
+
+Accept a multipart/form-data image upload.
+
+Perform Florence-2 inference and return:
+
+{
+  "success": true,
+  "personDetected": true,
+  "accessoryDetected": true,
+  "category": "headphones",
+  "confidence": null,
+  "detections": [
+    {
+      "label": "headphones",
+      "box": {
+        "x": 120,
+        "y": 45,
+        "width": 180,
+        "height": 100
+      }
+    }
+  ],
+  "status": "HEADPHONES_DETECTED",
+  "model": "Florence-2-base",
+  "processingTimeMs": 450
+}
+
+Important:
+- Florence-2's generated text or detection score must not be represented as a probability unless the model actually provides a calibrated confidence score.
+- Use null when confidence is unavailable.
+- Normalize bounding-box coordinates to the original image dimensions.
+- Make the API output consistent even when no detections are returned.
+
+## 7. Suggested NestJS Project Structure
+
+Organize the backend using modular architecture.
+
+backend/
+  src/
+    main.ts
+    app.module.ts
+
+    ai/
+      ai.module.ts
+      ai.service.ts
+      ai.controller.ts
+      dto/
+        detection-response.dto.ts
+
+    detection/
+      detection.module.ts
+      detection.service.ts
+      detection.controller.ts
+      dto/
+        analyze-image.dto.ts
+
+    health/
+      health.module.ts
+      health.controller.ts
+
+    common/
+      filters/
+      interceptors/
+      utils/
+
+  package.json
+  tsconfig.json
+
+The AI service should be responsible for loading and managing Florence-2.
+
+The detection service should be responsible for processing image requests and returning normalized detection results.
+
+## 8. Frontend Requirements
+
+Create a responsive, modern AI monitoring dashboard.
+
+The interface should include:
+
+### Header
+- Application name: AI Headphone Detection
+- Model name: Florence-2
+- Backend connection status
+- AI model loading status
+
+### Webcam Section
+- Live webcam preview
+- Start Camera button
+- Stop Camera button
+- Camera permission handling
+
+### Detection Section
+Display one of the following statuses:
+
+- HEADPHONES DETECTED
+- EARBUDS DETECTED
+- EARPHONES DETECTED
+- NO ACCESSORIES DETECTED
+- UNCERTAIN
+- NO PERSON DETECTED
+
+### Additional Information
+- Detected category
+- Detection bounding box
+- Inference processing time
+- Last analysis timestamp
+- Model status
+
+Use green for positive detection, red for no detection, and amber for uncertain results.
+
+## 9. Real-Time Detection Workflow
+
+Implement the following workflow:
+
+1. User opens the application.
+2. Frontend connects to the NestJS backend.
+3. Backend initializes Florence-2.
+4. Frontend requests webcam access.
+5. User clicks Start Camera.
+6. Frontend captures frames from the video element.
+7. Frontend sends selected frames to `/api/detection/analyze`.
+8. Backend runs Florence-2 inference.
+9. Backend returns normalized JSON.
+10. Frontend updates the detection status.
+11. Frontend draws bounding boxes.
+12. Repeat while the camera is active.
+13. Stop all webcam tracks when the user clicks Stop Camera.
+
+Do not send every video frame immediately.
+
+Use a configurable frame capture interval, initially 1–2 seconds.
+
+Prevent overlapping inference requests. Use an in-flight request guard.
+
+Optionally resize frames to a maximum dimension of approximately 640 pixels before uploading.
+
+## 10. Performance Requirements
+
+- Initialize the AI model only once.
+- Avoid unnecessary image uploads.
+- Prevent overlapping inference calls.
+- Use a configurable frame interval.
+- Handle inference timeouts.
+- Reuse image-processing resources where practical.
+- Provide loading indicators.
+- Avoid blocking the NestJS event loop with heavy synchronous processing.
+- Consider a worker thread for CPU-heavy inference if required.
+- Implement a graceful shutdown strategy.
+
+## 11. Reliability and Accuracy Requirements
+
+The application must not automatically classify a person as not wearing headphones just because the model returns no bounding boxes.
+
+Consider:
+- Hair covering headphones.
+- Small wireless earbuds.
+- Side-facing camera angles.
+- Poor lighting.
+- Different headphone designs.
+- Partial visibility of ears.
+- Headphones with colors similar to hair.
+- Accessories outside the detection region.
+
+Use an UNCERTAIN status when the evidence is insufficient.
+
+Test using images and webcam footage containing:
+- People wearing over-ear headphones.
+- People wearing wireless earbuds.
+- People wearing wired earphones.
+- People without accessories.
+- Different camera angles and lighting conditions.
+
+Measure false positives and false negatives.
+
+If Florence-2 cannot meet acceptable accuracy requirements, design the system so a specialized object-detection model can be added later without changing the frontend API contract.
+
+## 12. Security and Privacy
+
+- Process webcam images locally on the user's machine.
+- Do not transmit webcam images to third-party APIs.
+- Restrict CORS to the frontend origin.
+- Validate uploaded image MIME types and file sizes.
+- Do not permanently store webcam images.
+- Delete temporary image files after inference.
+- Keep model downloads separate from user image processing.
+- Do not expose unnecessary backend internals.
+
+## 13. Environment Configuration
+
+Use environment variables for configurable settings.
+
+Example:
+
+MODEL_ID=onnx-community/Florence-2-base
+MODEL_DEVICE=cpu
+PORT=3000
+FRONTEND_ORIGIN=http://localhost:5173
+MAX_IMAGE_SIZE_MB=5
+FRAME_INTERVAL_MS=1500
+
+Do not hardcode environment-specific values throughout the application.
+
+## 14. Development Phases
+
+### Phase 1: Backend and model integration
+- Initialize NestJS.
+- Install Transformers.js.
+- Load Florence-2.
+- Verify model initialization.
+- Test inference using one static image.
+
+### Phase 2: Detection API
+- Implement image upload.
+- Implement inference endpoint.
+- Normalize model output.
+- Verify bounding boxes.
+
+### Phase 3: Webcam integration
+- Build frontend.
+- Connect laptop webcam.
+- Capture frames.
+- Send frames to NestJS.
+
+### Phase 4: Real-time dashboard
+- Show detection status.
+- Draw bounding boxes.
+- Show processing time.
+- Implement Start and Stop controls.
+
+### Phase 5: Testing and optimization
+- Evaluate accuracy.
+- Optimize frame capture frequency.
+- Investigate CPU/GPU acceleration.
+- Improve handling of uncertain predictions.
+
+## 15. Expected Final Deliverables
+
+Produce a complete working project with:
+
+1. NestJS backend source code.
+2. JavaScript/TypeScript frontend source code.
+3. Florence-2 model integration.
+4. Working webcam integration.
+5. REST API implementation.
+6. Real-time detection dashboard.
+7. Environment configuration example.
+8. README with installation instructions.
+9. Commands to run frontend and backend.
+10. Test instructions and sample API requests.
+
+## 16. Important Instructions to the Coding Agent
+
+- Do not use Python for the application runtime.
+- Use JavaScript/TypeScript and NestJS.
+- Use Transformers.js with the ONNX-compatible Florence-2 model.
+- Do not replace Florence-2 with a generic LLM.
+- Do not pretend that detection is working before testing actual model inference.
+- Verify package compatibility and exact Florence-2 API signatures against current documentation.
+- Do not fabricate confidence values.
+- Implement the application incrementally.
+- First make static-image inference work, then implement webcam streaming.
+- Provide complete, runnable source code rather than pseudocode.
+- Run tests and fix errors before declaring the project complete.
+
+**Final objective:** A working browser-based live headphone detection application powered by Florence-2, using a NestJS backend and JavaScript/TypeScript, with all AI image inference performed locally on the user's laptop.

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Headphone Detection</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <header class="app-header">
+      <div class="brand">
+        <h1>AI Headphone Detection</h1>
+        <span class="chip" id="model-name">Florence-2</span>
+      </div>
+      <div class="connection">
+        <span class="pill" id="backend-status" data-state="pending">Backend: connecting…</span>
+        <span class="pill" id="model-status" data-state="pending">Model: unknown</span>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="panel camera-panel" aria-labelledby="camera-heading">
+        <h2 id="camera-heading">Webcam</h2>
+        <div class="video-frame">
+          <video id="video" playsinline muted aria-label="Live webcam preview"></video>
+          <p class="video-placeholder" id="video-placeholder">Camera is off</p>
+        </div>
+        <div class="controls">
+          <button type="button" id="start-button">Start Camera</button>
+          <button type="button" id="stop-button" disabled>Stop Camera</button>
+        </div>
+        <p class="message" id="camera-message" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="panel result-panel" aria-labelledby="result-heading">
+        <h2 id="result-heading">Detection</h2>
+        <p class="status" id="detection-status" aria-live="polite">Start the camera to begin</p>
+        <dl class="details">
+          <dt>Category</dt>
+          <dd id="detail-category">–</dd>
+          <dt>Confidence</dt>
+          <dd id="detail-confidence" title="Florence-2 does not produce a calibrated confidence score">
+            not available
+          </dd>
+          <dt>Processing time</dt>
+          <dd id="detail-time">–</dd>
+          <dt>Last analysis</dt>
+          <dd id="detail-last">–</dd>
+          <dt>Frames analysed</dt>
+          <dd id="detail-frames">0</dd>
+        </dl>
+        <h3>Why</h3>
+        <ul class="evidence" id="detail-evidence">
+          <li>No frame analysed yet.</li>
+        </ul>
+        <p class="message error" id="detection-error" role="alert"></p>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      Frames are analysed by the local backend only and are never stored.
+    </footer>
+
+    <canvas id="capture-canvas" hidden></canvas>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

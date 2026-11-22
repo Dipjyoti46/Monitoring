@@ -1,0 +1,10 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Downloaded model weights (re-downloadable, ~1 GB)
+.model-cache/
+
+# Local configuration
+.env

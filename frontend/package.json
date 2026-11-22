@@ -1,0 +1,23 @@
+{
+  "name": "headphone-detection-frontend",
+  "version": "0.1.0",
+  "description": "Browser webcam client for the local Florence-2 headphone detection backend.",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "node e2e/run-e2e.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.65.1",
+    "sharp": "^0.35.5",
+    "typescript": "^6.0.2",
+    "vite": "^8.3.8",
+    "vitest": "^4.1.12"
+  }
+}
