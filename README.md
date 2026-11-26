@@ -1,305 +1,129 @@
-# AI Headphone Detection
+# AI Proctoring & Interview Monitoring System
 
-Real-time headphone and earphone detection from a laptop webcam, using Microsoft's **Florence-2**
-vision-language model. The model runs **locally** on a NestJS backend through Transformers.js and
-ONNX Runtime, so webcam frames never leave the machine.
+Real-time monitoring for online exams and interviews. **All video analysis runs in the
+candidate's browser** (YOLO via ONNX Runtime Web, MediaPipe face/hand/pose); the NestJS backend only
+stores sessions and structured events, never video. Detections are evidence for human review,
+never automatic verdicts.
 
-| Phase | Scope | Status |
-| --- | --- | --- |
-| 1 | NestJS backend, Florence-2 loading, static-image inference | **Done** |
-| 2 | `POST /api/detection/analyze`, detection strategy, normalised JSON | **Done** |
-| 3 | Browser frontend: webcam, frame capture, live results | **Done** |
-| 4 | Dashboard polish: colour-coded status, bounding-box overlay | Next |
-| 5 | Accuracy evaluation on real webcam footage, optimisation | — |
+> This is the **v2** architecture (branch `v2`). The earlier Florence-2 server-side prototype is
+> preserved on branch `V1`.
+
+## Status
+
+| Roadmap phase | Status |
+| --- | --- |
+| 1. Project setup: React + TypeScript, NestJS, PostgreSQL, frontend ↔ backend, camera permissions | **Done** |
+| 2. YOLO integration: YOLO26n → ONNX, ONNX Runtime Web, person + phone detection, boxes, benchmark | **Done** |
+| 3. MediaPipe: face (+ head orientation), hand, pose landmarkers, overlays, benchmark | **Done** |
+| 4. Custom headphone / earbud model | **In progress.** v1 is trained on public data and runs in the app as an experimental module (Detection settings). It detects over-ear headphones but misses earbuds and wired earphones ([model card](models/headphone-detection-v1/MODEL_CARD.md)). Next: v2 on our own recordings |
+| 5. Event engine: tracking, persistence, events | — |
+| 6. Backend APIs, WebSocket, dashboard, reports | — (schema in place) |
+| 7. Optimisation and testing on low-end laptops | — |
+
+> ⚠️ **Licence:** Ultralytics YOLO26 is **AGPL-3.0**. A closed-source commercial product needs an
+> Ultralytics Enterprise licence (or must publish its source). See
+> [docs/model-research.md](docs/model-research.md#licensing-spec-verify-model-compatibility-and-licensing).
 
 ## Requirements
 
-- Node.js **22 or 24** (developed and tested on 24.14; `npm ci` prints an engine warning for
-  `@nestjs/schematics`, which wants 24.15+, but only the `nest generate` scaffolding uses it)
-- About 1.5 GB free disk space for the model, and about 2 GB of free RAM while it is loaded
-- Internet access **once**, to download the model from Hugging Face
-- A browser with webcam support (Edge, Chrome, Firefox)
-- Optional: a DirectX 12 GPU on Windows (`MODEL_DEVICE=dml`), about 3× faster than CPU
+- Node.js 22 or 24
+- PostgreSQL 14+ for real use (the embedded PGlite engine works for development and tests)
+- Python 3.12 (only to export or retrain models)
+- A Chromium browser (Edge/Chrome) or another browser with WebAssembly; WebGPU is used when available
 
 ## Setup
 
 ```bash
-# Backend
+# 1. Models (once): export YOLO26n to ONNX, download the MediaPipe models. See models/README.md.
+py -3.12 -m venv models/.venv
+models/.venv/Scripts/pip install -r models/requirements.txt
+models/.venv/Scripts/python models/scripts/export_yolo26.py
+models/.venv/Scripts/python models/scripts/download_mediapipe.py
+
+# 2. Backend
 cd backend
 npm ci
-cp .env.example .env          # Windows PowerShell: Copy-Item .env.example .env
-npm run model:download        # downloads Florence-2-base (~1.1 GB) and checks it loads
+cp .env.example .env     # set DATABASE_URL (or pglite://.pglite for an embedded dev database)
 
-# Frontend
+# 3. Frontend
 cd ../frontend
 npm ci
 ```
 
-Keep both `package-lock.json` files. npm 10.9 crashes
-(`Cannot read properties of null (reading 'edgesOut')`) when it has to resolve these dependency
-trees from scratch, because of Vitest's optional peer dependencies. Installing from the lockfile
-works. To regenerate a lockfile, use npm 11: `npx npm@11 install`.
+For PostgreSQL, create the database first (e.g. `createdb proctoring`) and set
+`DATABASE_URL=postgres://USER:PASSWORD@localhost:5432/proctoring`. Migrations run on startup.
 
-After the model is downloaded, set `MODEL_LOCAL_FILES_ONLY=true` in `backend/.env`; from then on
-the backend never contacts the network. On a Windows machine with a GPU, also set
-`MODEL_DEVICE=dml`.
+Keep the `package-lock.json` files: npm 10.9 can crash resolving these trees from scratch; to
+regenerate a lockfile use `npx npm@11 install`.
 
-## Run it
-
-Two terminals:
+## Run
 
 ```bash
-cd backend  && npm run start:dev      # API on http://localhost:3000/api (model loads in ~3 s)
-cd frontend && npm run dev            # app on http://localhost:5173
+cd backend  && npm run start:dev     # http://localhost:3000/api
+cd frontend && npm run dev           # http://localhost:5173
 ```
 
-Open http://localhost:5173, wait for **Model: ready** in the header, click **Start Camera** and
-allow camera access. The page sends one frame at a time and shows the status, the time the
-backend took, and the reasons for the answer ("Why"). **Stop Camera** turns the webcam off.
+Open http://localhost:5173, read and accept the consent notice, **Start Camera**, then
+**Start Monitoring**. Four models run side by side, each in its own Web Worker:
 
-For the most reliable answers, sit close enough that your face fills at least a fifth of the
-frame width; further away the app answers UNCERTAIN instead of guessing.
-
-## Commands
-
-**Backend** (`backend/`)
-
-| Command | What it does |
-| --- | --- |
-| `npm run start:dev` | Start the API with auto-reload |
-| `npm run build && npm run start:prod` | Build and run the compiled server |
-| `npm run infer -- <image> [more…]` | Run raw Florence-2 tasks on images and print what it sees |
-| `npm run model:download` | Download the model into `.model-cache/` and verify it loads |
-| `npm test` | Unit + HTTP tests, no model needed (98 tests, ~2 s) |
-| `npm run test:model` | Integration tests on the real model (14 tests, ~50 s) |
-| `npm run typecheck` | TypeScript check |
-
-**Frontend** (`frontend/`)
-
-| Command | What it does |
-| --- | --- |
-| `npm run dev` | Dev server on http://localhost:5173 |
-| `npm run build` | Type-check and build to `dist/` |
-| `npm test` | Unit tests: capture loop timing, API client, camera errors (18 tests) |
-| `npm run test:e2e [-- <image> <STATUS>]` | Full browser test (see [Testing](#testing)); needs the backend running |
-
-## API
-
-All routes are under `/api`. Errors always look like
-`{"success": false, "status": "ERROR", "error": {"code": "…", "message": "…"}}`.
-
-### `POST /api/detection/analyze`
-
-`multipart/form-data` with one JPEG, PNG or WebP frame in the field `image`.
-
-```bash
-curl -F "image=@backend/test/fixtures/images/headphones-around-neck.jpg" \
-  http://localhost:3000/api/detection/analyze
-```
-
-```json
-{
-  "success": true,
-  "status": "HEADPHONES_DETECTED",
-  "personDetected": true,
-  "accessoryDetected": true,
-  "category": "headphones",
-  "confidence": null,
-  "detections": [
-    {
-      "label": "headphones",
-      "category": "headphones",
-      "box": { "x": 293, "y": 350, "width": 369, "height": 289 },
-      "placement": "neck",
-      "verifiedAs": "headphones"
-    }
-  ],
-  "evidence": [
-    "Person detected (human face, man).",
-    "Object detection box \"headphones\": confirmed as \"headphones\".",
-    "The headphones are below the chin: probably around the neck, not on the ears."
-  ],
-  "imageSize": { "width": 960, "height": 640 },
-  "model": "Florence-2-base",
-  "processingTimeMs": 1288,
-  "analyzedAt": "2026-11-22T07:02:11.481Z"
-}
-```
-
-- `status`: `HEADPHONES_DETECTED`, `EARBUDS_DETECTED`, `EARPHONES_DETECTED`,
-  `NO_ACCESSORIES_DETECTED`, `UNCERTAIN` or `NO_PERSON_DETECTED`. The shape is the same for every
-  status; `detections` is empty when nothing is confirmed.
-- `box` is in pixels of the uploaded image (top-left origin). `placement` is `ears`, `neck` or
-  `unknown`.
-- `confidence` is always `null`: Florence-2 produces no calibrated score, and Transformers.js
-  does not return generation scores. `evidence` explains the answer instead.
-
-| HTTP | `error.code` | When |
+| Model | Shows | Default interval |
 | --- | --- | --- |
-| 400 | `IMAGE_REQUIRED` | No file in the `image` field |
-| 400 | `INVALID_IMAGE` | Not decodable, or over 40 megapixels |
-| 400 | `BAD_REQUEST` | Wrong field name, extra files |
-| 413 | `IMAGE_TOO_LARGE` | Over `MAX_IMAGE_SIZE_MB` |
-| 415 | `UNSUPPORTED_IMAGE_TYPE` | Not JPEG/PNG/WebP, by declared type **and** file contents |
-| 503 | `MODEL_NOT_READY` | Model still loading (header `Retry-After: 5`) |
-| 503 | `BUSY` | `MAX_QUEUED_REQUESTS` frames already waiting (header `Retry-After: 2`) |
-| 504 | `INFERENCE_TIMEOUT` | Not finished within `INFERENCE_TIMEOUT_MS`, queue time included |
-| 500 | `INFERENCE_FAILED` / `INTERNAL_ERROR` | Generic message; details only in the server log |
+| YOLO26n | People (count, boxes), mobile phones | 400 ms |
+| MediaPipe Face Landmarker | Faces (count), face contours, head direction: forward / turned left / turned right / looking down / up, with angles; liveness (blink / facial movement) | 150 ms |
+| MediaPipe Hand Landmarker | Hands (count, left/right, near the face), hand skeletons | 200 ms |
+| MediaPipe Pose Landmarker (lite) | Upper body in frame, shoulder line, facing away | 400 ms |
+| Headphone models v1 + v3 (custom YOLO26n, **experimental**) | Headphones, earphones and earbuds on or around the candidate's head, checked in a crop around the face by both models together (v1: over-ear; v3: earbuds, trained with LVIS real-world photos). **Still misses some earbuds and thin wired earphones** | 500 ms |
 
-### Other routes
+**Ear check:** when monitoring starts (and with the **Check ears** button), a pop-up asks the
+candidate to look at the camera, then turn the head right and left.
+- **Analysis:** for each side, MediaPipe locates the ear, and both headphone models check a
+  close-up of it and the head crop.
+- **Result:** green ("No earbuds or headphones seen"), red ("detected", with the ear close-ups and
+  scores) or amber ("incomplete").
+- **Evidence:** the camera frames from **10 s before to 10 s after** the check are kept **in this
+  browser only**, with the close-ups. They are listed under "Ear checks", where you can download
+  them as a zip or discard them.
+- Details: [docs/architecture.md](docs/architecture.md#ear-check-guided).
 
-| Route | Returns |
-| --- | --- |
-| `GET /api/health` | `{"status":"ok","modelLoaded":true,"model":"Florence-2-base"}` |
-| `GET /api/model/status` | `loaded`, `loading`, `state` (`idle/loading/ready/error/disposed`), `modelName`, `device`, `dtype`, `loadTimeMs`, `error` |
-| `GET /api/config` | `frameIntervalMs`, `maxImageSizeBytes`, `acceptedImageTypes`, `inferenceTimeoutMs` (the frontend reads these, so they are set in one place) |
+**Faces in photos or on phone screens** are not counted as people in the room. A face counts
+only when YOLO sees a body below it, and a face inside a detected phone, laptop or monitor is
+reported as "on a screen". Both are shown as notes ("+1 without a visible body (photo or
+screen?)") and red dashed boxes, never hidden. Separately, the candidate's face must **blink or
+move** within 20 s, or liveness shows "not confirmed", which catches a still photo. A video replayed
+on a device YOLO cannot see is not caught yet; see
+[docs/architecture.md](docs/architecture.md#faces-in-photos-and-on-screens).
 
-## Detection strategy
+"Left" and "right" are always from the candidate's point of view. Modules, overlays, intervals
+and GPU/CPU choice are under **Detection settings**. Development-only tools:
+http://localhost:5173/#/benchmark (YOLO variants) and http://localhost:5173/#/landmarks
+(MediaPipe check on the test photos).
 
-Florence-2 is a general vision-language model, not a headphone detector, and Phase 1 testing
-showed its open-vocabulary detection **returns a box for any query**, even when the object is
-absent. So every answer is built from checks that confirm each other. All of them run on a
-single encoding of the frame, and the pipeline stops as soon as the answer is clear:
+Production: `npm run build` in `frontend/` produces `dist/` (app, models, runtime files).
+Serve it with `Cross-Origin-Opener-Policy: same-origin`,
+`Cross-Origin-Embedder-Policy: require-corp` and `Content-Security-Policy: connect-src 'self' blob: data:`
+(MediaPipe sends usage logs to Google otherwise; the workers also block that themselves), and
+route `/api` to the backend.
 
-1. `<OD>` finds the person and the face. No person → `NO_PERSON_DETECTED` (1 model call).
-2. `<OPEN_VOCABULARY_DETECTION>` "earphones" proposes boxes, plus any accessory `<OD>` named.
-   `<REGION_TO_CATEGORY>` asks what each box contains; only boxes the model calls headphones /
-   earbuds / earphones count. Confirmed → detected.
-3. `<REGION_TO_CATEGORY>` on the two **ear areas** beside the face, where ear cups and earbuds
-   sit. Confirmed → detected.
-4. Before answering "no", `<CAPTION>` must not mention an accessory.
-
-The safety rules, implemented as pure functions in
-[accessory-classifier.ts](backend/src/detection/accessory-classifier.ts):
-
-- **A positive answer needs a confirmed box.**
-- **`NO_ACCESSORIES_DETECTED` needs everything to agree:** a clear face (at least
-  `DETECTION_MIN_FACE_WIDTH_RATIO` = 20% of the frame width), both ear areas checked without
-  finding anything, and a caption that mentions no accessory.
-- **Everything else is `UNCERTAIN`,** with the reason in `evidence` (face too small, no face
-  visible, caption disagrees, …).
-- Headphones whose box sits below the chin are reported with `placement: "neck"`.
-
-Results on the test photos (original, and 640×360 webcam-style crops like the frontend uploads),
-all checked against the real model by `npm run test:model`:
-
-| Test photo | Original photo | Webcam crop |
-| --- | --- | --- |
-| Over-ear headphones, on the ears | ✅ HEADPHONES (ears) | ✅ HEADPHONES (ears) |
-| Over-ear headphones, around the neck | ✅ HEADPHONES (neck) | ✅ HEADPHONES (neck) |
-| Wired earphones, side view | ✅ EARPHONES | ⚠️ UNCERTAIN (face 9% of width) |
-| Wired earphones, frontal | ⚠️ UNCERTAIN (earbud not confirmed) | ⚠️ UNCERTAIN |
-| No accessory | ✅ NO ACCESSORIES | ✅ NO ACCESSORIES |
-
-No test photo got a wrong confident answer. Small wired earbuds are the weak spot: the model
-does not confirm them at webcam resolution, so the app says UNCERTAIN rather than guessing.
-**Wireless earbuds are untested** (no openly licensed photo was available), so test with real
-webcam frames. A specialised detector can replace Florence-2 behind the same API by providing
-another `AccessoryDetector` ([accessory-detector.ts](backend/src/detection/accessory-detector.ts)).
-
-## Performance
-
-Server time per 640×360 frame (median of 3 warm runs, i5-13500HX / RTX 4050 laptop):
-
-| Frame | GPU (`MODEL_DEVICE=dml`) | CPU (`cpu`, fp32) |
-| --- | --- | --- |
-| Accessory found | 1.4–1.7 s | 4.8–6.0 s |
-| Uncertain / no accessories (all checks run) | 1.9–2.6 s | 6.6–8.5 s |
-
-The frontend never sends a new frame while one is being analysed, so on CPU the effective rate
-is one result every 5–8 s regardless of `FRAME_INTERVAL_MS`. The first frames after start-up
-are slower (GPU warm-up).
-
-## Architecture
-
-```
-backend/src/
-  main.ts, app.setup.ts          HTTP bootstrap: /api prefix, CORS, graceful shutdown
-  app.module.ts                  Wires modules + the global error filter
-  config/                        Typed, validated env config; GET /api/config
-  common/filters/                Uniform JSON errors; no internals in responses
-  common/utils/                  Image decoding/limits, file-type sniffing, serial queue
-  ai/
-    ai.service.ts                Model state, request validation, queue, timeouts, image sessions
-    florence.engine.ts           Framework-free Florence-2 runtime
-    florence.worker.ts           Worker thread hosting the engine
-    florence.runner.ts           Talks to the engine inline or in the worker
-    florence-output.parser.ts    <loc_N> tokens ↔ pixel boxes
-  detection/
-    detection.controller.ts      POST /api/detection/analyze (multer, memory only)
-    detection.service.ts         Upload validation → detector → response DTO
-    florence-accessory.detector.ts  The staged Florence-2 pipeline above
-    accessory-classifier.ts      Pure decision rules
-  health/                        GET /api/health
-  cli/                           infer-static and download-model scripts
-
-frontend/src/
-  main.ts            UI wiring, backend status polling
-  camera.ts          getUserMedia start/stop, permission errors in plain language
-  frame-capture.ts   Video frame → ≤640 px JPEG
-  detection-loop.ts  One frame in flight at a time, interval, back-off, Retry-After, cancel on stop
-  api.ts             Typed API client with timeouts and structured errors
-```
-
-Design points backed by measurements:
-
-- **The model runs in a worker thread.** `onnxruntime-node` runs inference and session creation
-  synchronously despite its Promise API. On the main thread one frame blocked the HTTP server for
-  up to 1.1 s; in the worker the longest pause is about 70 ms.
-- **One image encoding per frame.** The vision encoder runs once, and every task for that frame
-  (detect, verify, ear areas, caption) reuses its output. An integration test checks that the
-  output is token-for-token identical to Transformers.js's documented API. The image session runs
-  as one queued job, so concurrent requests cannot interleave.
-- **Custom output parser.** Transformers.js 4.3.2 rejects `<OPEN_VOCABULARY_DETECTION>`
-  post-processing as "not yet implemented"; the parser handles boxes and polygons and maps
-  location bins to pixels of the original image.
-- **Timeouts are cooperative.** A model call cannot be interrupted, so the deadline is checked
-  before encoding and between calls, and frames queued past their deadline are dropped unprocessed.
-
-## Testing
+## Tests
 
 | Suite | Command | Covers |
 | --- | --- | --- |
-| Backend unit + HTTP | `cd backend && npm test` | Parser, config, image checks, queue, decision rules on recorded model output, every API error path |
-| Backend model | `cd backend && npm run test:model` | Real Florence-2: identical output to the documented API, worker keeps the event loop free, all 10 photo/crop detection cases |
-| Frontend unit | `cd frontend && npm test` | Capture loop never overlaps frames, honours Retry-After, backs off, drops late results; API client errors |
-| Browser end to end | `cd frontend && npm run test:e2e` | Real Edge/Chrome with a **fake webcam** playing a test photo, against the running backend |
+| Backend | `cd backend && npm test` | Config validation; app against in-memory PostgreSQL: migrations, health, storing a session + event, CORS, errors |
+| Frontend unit | `cd frontend && npm test` | Letterbox, decoding, scheduler (never overlaps, skips frames, back-off), head pose (on real MediaPipe matrices), hand/body summaries, face tracking, liveness, faces without a body / on screens, third-party request blocking |
+| Browser e2e | `cd frontend && npm run test:e2e [-- <photo> <people> <phone> <head> <min hands>]` | Real Edge with a fake webcam: consent gate, all four models live, each model's rate, **UI responsiveness (no long main-thread tasks)**, pause, camera release, **no uploads, no third-party requests**. Face on a phone: `E2E_EXPECT_FACE_NOTE="without a visible body" npm run test:e2e -- face-on-phone.jpg 1 no forward`; still photo: `E2E_EXPECT_LIVENESS="not confirmed" npm run test:e2e -- no-accessory.jpg 1 no forward`; headphones: `E2E_EXPECT_HEADPHONES=yes npm run test:e2e -- headphones-on-ears.jpg 1 yes forward` |
+| Ear check e2e | `cd frontend && node e2e/run-ear-check.mjs [front photo] [turned photo] [--expect clear\|device-found\|incomplete]` | Fake webcam that turns its head (front → right → left): pop-up opens when monitoring starts, guided steps, ear close-ups, verdict, evidence 10 s before / after, zip download, no uploads |
+| YOLO benchmark | `cd frontend && npm run benchmark` | Every YOLO variant on GPU and CPU: speed and accuracy against the Ultralytics reference |
+| Landmark check | `cd frontend && npm run landmarks` | Face/hand/pose on GPU and CPU over the test photos, mirrored copies and a two-face composite; timings |
 
-The browser test needs the backend running (`npm run start:prod` in `backend/`) and Edge or
-Chrome installed (`E2E_BROWSER=chrome` to use Chrome). It checks that the expected status
-appears, frames keep being analysed, at most one request is ever in flight, Stop ends every webcam
-track and sends no further frames, and the console has no errors. A screenshot goes to
-`frontend/e2e/artifacts/live.png`. Other photos:
-`npm run test:e2e -- ../backend/test/fixtures/images/no-accessory.jpg NO_ACCESSORIES_DETECTED`.
+The e2e and benchmark scripts use the installed Edge (`E2E_BROWSER=chrome` for Chrome); no
+browser download is needed. If Vitest reports "failed to find the current suite" in Git Bash,
+run it from PowerShell or cmd (seen with Git Bash's `/d/…` paths on Windows).
 
-## Configuration
+## Documentation
 
-All backend settings come from environment variables or `backend/.env`; see
-[backend/.env.example](backend/.env.example) for every option with an explanation. Frontend
-build settings are in [frontend/.env.example](frontend/.env.example). The main ones:
-
-| Variable | Default | Notes |
-| --- | --- | --- |
-| `MODEL_DEVICE` | `cpu` | `dml` = Windows GPU via DirectML; falls back to CPU if it fails |
-| `MODEL_DTYPE` | `fp32` | `fp16`, `q8`, `q4`, …, or per session |
-| `MODEL_LOCAL_FILES_ONLY` | `false` | `true` = offline once the model is cached |
-| `FRAME_INTERVAL_MS` | `1500` | Minimum time between frame captures (served to the frontend) |
-| `INFERENCE_TIMEOUT_MS` | `20000` | Per-frame limit, queue time included |
-| `MAX_QUEUED_REQUESTS` | `2` | Frames waiting for the model before `503 BUSY` |
-| `MAX_IMAGE_SIZE_MB` | `5` | Upload limit |
-| `DETECTION_MIN_FACE_WIDTH_RATIO` | `0.2` | Minimum face size for a "no accessories" answer |
-| `FRONTEND_ORIGIN` | `http://localhost:5173` | CORS allow-list |
-| `DNS_RESULT_ORDER` | `verbatim` (`.env.example`: `ipv4first`) | Works around networks where IPv6 routes to the Hugging Face CDN reset the connection |
-| `VITE_API_BASE_URL` (frontend) | `http://localhost:3000/api` | Backend address |
-| `VITE_MAX_FRAME_DIMENSION` (frontend) | `640` | Frames are downscaled to this before upload |
-
-## Privacy
-
-- Inference runs locally; no image is sent to any external service. The only network access is
-  the one-time model download from Hugging Face, which contains no user data.
-- Uploaded frames stay in memory (multer memory storage) and are never written to disk or stored.
-- File types are checked by content, not only by the declared MIME type; sizes and pixel counts
-  are capped.
-- CORS is restricted to `FRONTEND_ORIGIN`. Error responses never include stack traces or paths.
-- The camera is switched off (all tracks stopped) on Stop Camera and when the page closes.
-- The NestJS project template's `@nestjs/observe` telemetry module was deliberately left out.
+- [docs/architecture.md](docs/architecture.md): components, data flow, privacy
+- [docs/model-research.md](docs/model-research.md): model choice, export, findings, licensing, headphone-model plan
+- [docs/performance-testing.md](docs/performance-testing.md): how to benchmark, results, conclusions
+- [docs/v1-vs-v2-comparison.md](docs/v1-vs-v2-comparison.md): v1 (Florence-2) vs v2: speed, power, memory, accuracy, mobile
+- [models/README.md](models/README.md): exporting models, registry, variants
+- [test-assets/images/SOURCES.md](test-assets/images/SOURCES.md): test photos and their licences

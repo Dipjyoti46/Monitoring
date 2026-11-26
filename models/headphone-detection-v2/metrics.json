@@ -1,0 +1,296 @@
+{
+  "model": "headphone-detection-v2",
+  "trainedAt": "2026-11-25T10:32:53+00:00",
+  "ultralytics": "8.4.216",
+  "torch": "2.15.0+cu132",
+  "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+  "imgsz": 416,
+  "dataset": {
+    "Auriculares2.v7i: boxes dropped (other classes or polygons)": 47,
+    "Headset_detection.v1i: boxes dropped (other classes or polygons)": 1,
+    "earbuds-dectedtion.v1i: boxes dropped (other classes or polygons)": 0,
+    "earphones.v1i: boxes dropped (other classes or polygons)": 0,
+    "earphones.v2i: boxes dropped (other classes or polygons)": 1,
+    "highlighters_earbuds_detection.v1i: boxes dropped (other classes or polygons)": 201,
+    "highlighters_earbuds_detection.v1i: images without earbuds skipped": 61,
+    "new.v1i: boxes dropped (other classes or polygons)": 0,
+    "photos found in more than one dataset": 14,
+    "test: duplicate copies dropped": 112,
+    "test: open images negative-easy crops": 626,
+    "test: open images negative-hard crops": 1304,
+    "test: open images negative-same-image crops": 3,
+    "test: open images object crops": 107,
+    "test: open images positive crops": 27,
+    "test: open images worn-no-head-box crops": 4,
+    "test: roboflow boxes": 163,
+    "test: roboflow rf-earbud-objects images": 8,
+    "test: roboflow rf-earphones images": 9,
+    "test: roboflow rf-headphones images": 82,
+    "test: roboflow rf-mixed images": 11,
+    "train: duplicate copies dropped": 0,
+    "train: open images negative-easy crops": 969,
+    "train: open images negative-hard crops": 2706,
+    "train: open images negative-same-image crops": 67,
+    "train: open images object crops": 602,
+    "train: open images positive crops": 350,
+    "train: open images worn-no-head-box crops": 93,
+    "train: roboflow boxes": 1282,
+    "train: roboflow negative-roboflow images": 4,
+    "train: roboflow rf-earbud-objects images": 42,
+    "train: roboflow rf-earphones images": 98,
+    "train: roboflow rf-headphones images": 680,
+    "train: roboflow rf-mixed images": 135,
+    "val: duplicate copies dropped": 61,
+    "val: open images negative-easy crops": 94,
+    "val: open images negative-hard crops": 326,
+    "val: open images negative-same-image crops": 9,
+    "val: open images object crops": 66,
+    "val: open images positive crops": 37,
+    "val: open images worn-no-head-box crops": 6,
+    "val: roboflow boxes": 285,
+    "val: roboflow negative-roboflow images": 1,
+    "val: roboflow rf-earbud-objects images": 10,
+    "val: roboflow rf-earphones images": 18,
+    "val: roboflow rf-headphones images": 119,
+    "val: roboflow rf-mixed images": 14
+  },
+  "testBoxes": {
+    "precision": 0.741,
+    "recall": 0.629,
+    "mAP50": 0.692,
+    "mAP50-95": 0.389
+  },
+  "testImages": {
+    "negative-easy": {
+      "images": 626,
+      "falseAlarmAt": {
+        "0.25": 0.062,
+        "0.35": 0.046,
+        "0.5": 0.024,
+        "0.65": 0.01
+      }
+    },
+    "negative-hard": {
+      "images": 1304,
+      "falseAlarmAt": {
+        "0.25": 0.026,
+        "0.35": 0.015,
+        "0.5": 0.005,
+        "0.65": 0.002
+      }
+    },
+    "negative-same-image": {
+      "images": 3,
+      "falseAlarmAt": {
+        "0.25": 0.333,
+        "0.35": 0.0,
+        "0.5": 0.0,
+        "0.65": 0.0
+      }
+    },
+    "object": {
+      "images": 107,
+      "detectedAt": {
+        "0.25": 0.991,
+        "0.35": 0.963,
+        "0.5": 0.907,
+        "0.65": 0.738
+      }
+    },
+    "positive": {
+      "images": 27,
+      "detectedAt": {
+        "0.25": 0.852,
+        "0.35": 0.667,
+        "0.5": 0.519,
+        "0.65": 0.185
+      }
+    },
+    "rf-earbud-objects": {
+      "images": 8,
+      "detectedAt": {
+        "0.25": 0.75,
+        "0.35": 0.625,
+        "0.5": 0.125,
+        "0.65": 0.0
+      }
+    },
+    "rf-earphones": {
+      "images": 9,
+      "detectedAt": {
+        "0.25": 0.556,
+        "0.35": 0.556,
+        "0.5": 0.444,
+        "0.65": 0.111
+      }
+    },
+    "rf-headphones": {
+      "images": 82,
+      "detectedAt": {
+        "0.25": 0.963,
+        "0.35": 0.939,
+        "0.5": 0.817,
+        "0.65": 0.415
+      }
+    },
+    "rf-mixed": {
+      "images": 11,
+      "detectedAt": {
+        "0.25": 0.636,
+        "0.35": 0.455,
+        "0.5": 0.091,
+        "0.65": 0.0
+      }
+    },
+    "worn-no-head-box": {
+      "images": 4,
+      "detectedAt": {
+        "0.25": 0.75,
+        "0.35": 0.75,
+        "0.5": 0.75,
+        "0.65": 0.5
+      }
+    }
+  },
+  "ownPhotos": {
+    "headphones-on-ears": {
+      "wearing": true,
+      "score": 0.462,
+      "onnxScore": 0.532
+    },
+    "headphones-around-neck": {
+      "wearing": true,
+      "score": 0.709,
+      "onnxScore": 0.816
+    },
+    "wired-earphones-frontal": {
+      "wearing": true,
+      "score": 0.0,
+      "onnxScore": 0.002
+    },
+    "wired-earphones-side": {
+      "wearing": true,
+      "score": 0.175,
+      "onnxScore": 0.178
+    },
+    "no-accessory": {
+      "wearing": false,
+      "score": 0.0,
+      "onnxScore": 0.029
+    },
+    "phone-in-hand-webcam": {
+      "wearing": false,
+      "score": 0.0,
+      "onnxScore": 0.001
+    },
+    "phone-in-hand-desk": {
+      "wearing": false,
+      "score": 0.0,
+      "onnxScore": 0.002
+    }
+  },
+  "baseline": {
+    "weights": "headphone-detection-v1\\best.pt",
+    "testImages": {
+      "negative-easy": {
+        "images": 626,
+        "falseAlarmAt": {
+          "0.25": 0.061,
+          "0.35": 0.043,
+          "0.5": 0.024,
+          "0.65": 0.016
+        }
+      },
+      "negative-hard": {
+        "images": 1304,
+        "falseAlarmAt": {
+          "0.25": 0.013,
+          "0.35": 0.009,
+          "0.5": 0.006,
+          "0.65": 0.002
+        }
+      },
+      "negative-same-image": {
+        "images": 3,
+        "falseAlarmAt": {
+          "0.25": 0.0,
+          "0.35": 0.0,
+          "0.5": 0.0,
+          "0.65": 0.0
+        }
+      },
+      "object": {
+        "images": 107,
+        "detectedAt": {
+          "0.25": 0.981,
+          "0.35": 0.972,
+          "0.5": 0.925,
+          "0.65": 0.794
+        }
+      },
+      "positive": {
+        "images": 27,
+        "detectedAt": {
+          "0.25": 0.852,
+          "0.35": 0.778,
+          "0.5": 0.519,
+          "0.65": 0.296
+        }
+      },
+      "rf-earbud-objects": {
+        "images": 8,
+        "detectedAt": {
+          "0.25": 0.625,
+          "0.35": 0.375,
+          "0.5": 0.375,
+          "0.65": 0.125
+        }
+      },
+      "rf-earphones": {
+        "images": 9,
+        "detectedAt": {
+          "0.25": 0.0,
+          "0.35": 0.0,
+          "0.5": 0.0,
+          "0.65": 0.0
+        }
+      },
+      "rf-headphones": {
+        "images": 82,
+        "detectedAt": {
+          "0.25": 0.427,
+          "0.35": 0.28,
+          "0.5": 0.195,
+          "0.65": 0.061
+        }
+      },
+      "rf-mixed": {
+        "images": 11,
+        "detectedAt": {
+          "0.25": 0.091,
+          "0.35": 0.0,
+          "0.5": 0.0,
+          "0.65": 0.0
+        }
+      },
+      "worn-no-head-box": {
+        "images": 4,
+        "detectedAt": {
+          "0.25": 0.75,
+          "0.35": 0.75,
+          "0.5": 0.5,
+          "0.65": 0.5
+        }
+      }
+    },
+    "ownPhotos": {
+      "headphones-on-ears": 0.816,
+      "headphones-around-neck": 0.812,
+      "wired-earphones-frontal": 0.0,
+      "wired-earphones-side": 0.0,
+      "no-accessory": 0.0,
+      "phone-in-hand-webcam": 0.0,
+      "phone-in-hand-desk": 0.0
+    }
+  }
+}

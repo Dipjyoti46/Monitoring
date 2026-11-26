@@ -1,427 +1,950 @@
-# Project Context: Real-Time AI Headphone Detection System
 
-## 1. Project Overview
 
-Build a real-time AI-powered Headphone Detection Application using JavaScript, NestJS, Transformers.js, and Microsoft's Florence-2 Vision-Language Model (VLM).
+**Project Name:** AI Proctoring & Interview Monitoring System  
+**Project Type:** Real-Time Computer Vision / AI  
+**Development Language:** JavaScript / TypeScript  
+**Backend:** NestJS  
+**Frontend:** React + TypeScript  
+**AI Models:** YOLO + Google MediaPipe  
+**Architecture:** Client-Side AI Inference + NestJS Backend  
+**Project Status:** Architecture and Research Phase
 
-The application will use a laptop webcam to capture live video and determine whether a person is wearing:
+---
 
-- Over-ear headphones
-- Wireless earbuds
-- Wired earphones
-- No headphones or earphones
+# 1. IMPORTANT: Updated Architecture Decision
 
-The application is designed for single-person detection.
+Completely replace the previous Florence-2-based architecture.
 
-The primary goal is to run Florence-2 locally without sending webcam images to external AI services.
+Do NOT use Florence-2, Qwen-VL, or another large Vision-Language Model for continuous webcam monitoring.
 
-## 2. Technology Stack
+The new architecture must use:
 
-### Backend
-- Node.js
-- NestJS
-- TypeScript
-- Transformers.js (`@huggingface/transformers`)
-- Florence-2 ONNX model
-- ONNX Runtime
+1. YOLO for object detection.
+2. Google MediaPipe for face, hand and body landmark detection.
+3. ByteTrack for person tracking where needed.
+4. NestJS for backend services, session management and event processing.
+5. React + TypeScript for the frontend dashboard.
+6. ONNX Runtime Web for browser-based YOLO inference.
+7. MediaPipe Tasks Vision for browser-based face, hand and pose inference.
 
-### Frontend
-- JavaScript / TypeScript
-- HTML5
-- CSS3
-- Browser MediaDevices API
-- HTML Canvas API
+The main objective is to minimize CPU/GPU consumption, inference latency, network traffic and unnecessary model execution.
 
-### AI Model
-Use:
+**Important:** Run AI inference directly inside the candidate's browser wherever technically supported. Do not upload raw webcam frames to the NestJS server.
 
-`onnx-community/Florence-2-base`
+---
 
-Hugging Face model:
-https://huggingface.co/onnx-community/Florence-2-base
+# 2. Project Objective
 
-Transformers.js documentation:
-https://huggingface.co/docs/transformers.js
+Build an AI-powered real-time monitoring application for:
 
-Florence-2 is a vision-language model capable of image understanding and open-vocabulary object detection.
+- Online examinations.
+- Online interviews.
+- Remote candidate assessments.
+- Remote identity and environment monitoring.
 
-Use the `<OPEN_VOCABULARY_DETECTION>` task where appropriate.
+The application will use a laptop webcam to identify observable events that may require human review.
 
-## 3. Application Architecture
+The system initially supports one primary candidate while also detecting additional people entering the camera view.
 
-Implement a client-server architecture.
+It must operate efficiently on ordinary laptops.
 
-### Frontend responsibilities
+---
 
-1. Request laptop webcam access using `navigator.mediaDevices.getUserMedia()`.
-2. Display the live webcam feed.
-3. Capture video frames at a configurable interval.
-4. Send captured frames to the NestJS backend.
-5. Receive AI inference results.
-6. Display detection results and confidence information.
-7. Draw bounding boxes around detected accessories when coordinates are available.
-8. Provide Start Camera and Stop Camera controls.
+# 3. Core Detection Modules
 
-### Backend responsibilities
+Implement the following modules independently.
 
-1. Build a NestJS application.
-2. Load Florence-2 using Transformers.js.
-3. Initialize the model once when the application starts.
-4. Keep the model in memory instead of reloading it for every request.
-5. Receive image frames from the frontend.
-6. Convert images into the format expected by Transformers.js.
-7. Execute Florence-2 inference.
-8. Parse and normalize model output.
-9. Return structured JSON detection results.
-10. Handle invalid images, model-loading failures, and inference errors.
+## Module A: Multiple Person Detection
 
-Important: Run inference locally on the backend. Do not use Hugging Face hosted inference APIs.
+Technology: YOLO Nano
 
-The frontend should never access model files or inference internals directly.
+Requirements:
 
-## 4. AI Detection Requirements
+- Detect people in the webcam frame.
+- Count visible people.
+- Identify the primary candidate.
+- Detect additional people entering the frame.
+- Track people across multiple frames.
+- Avoid repeatedly counting the same person.
 
-Use Florence-2's open-vocabulary detection capability to investigate the following target categories:
+Expected events:
+
+- PRIMARY_CANDIDATE_DETECTED
+- ADDITIONAL_PERSON_DETECTED
+- MULTIPLE_PEOPLE_VISIBLE
+- NO_PERSON_DETECTED
+
+Use ByteTrack or another lightweight tracking approach if needed.
+
+Do not treat repeated detections of the same person as additional people.
+
+## Module B: Mobile Phone Detection
+
+Technology: Pretrained YOLO Nano model.
+
+Requirements:
+
+- Detect mobile phones.
+- Detect phones in the candidate's hand.
+- Detect phones on the desk.
+- Identify visible phone-object interactions.
+- Track detected phones across frames.
+
+Important:
+
+Detecting a phone does not prove that the candidate is using it.
+
+Use MediaPipe hand landmarks and temporal proximity analysis to estimate whether a phone is being held.
+
+Expected events:
+
+- PHONE_DETECTED
+- PHONE_IN_HAND
+- POSSIBLE_PHONE_INTERACTION
+- PHONE_NO_LONGER_VISIBLE
+
+Only generate interaction events when sufficient evidence is available.
+
+## Module C: Headphone Detection
+
+Technology: Custom-trained YOLO Nano model.
+
+The standard COCO YOLO model does not contain dedicated headphone and earbud classes.
+
+Train a separate lightweight model using a custom dataset.
+
+Target classes:
 
 - headphones
 - earbuds
-- earphones
-- person wearing headphones
-- person wearing earbuds
+- wired_earphones
+- headset
 
-The system must distinguish between:
+Requirements:
 
-1. Headphones detected
-2. Earbuds detected
-3. Wired earphones detected
-4. No accessories detected
-5. Uncertain / unable to determine
+- Detect over-ear headphones.
+- Detect on-ear headphones.
+- Detect wireless earbuds.
+- Detect wired earphones.
+- Detect headsets with microphones.
 
-Do not assume that Florence-2 can reliably distinguish all these classes out of the box.
+Use person detection to locate the candidate and extract the head region.
 
-Evaluate the model using real webcam images before deciding the final classification strategy.
+Run the accessory model on the head crop to improve small-object detection.
 
-If Florence-2's open-vocabulary detection is insufficient, investigate combining it with its image-captioning or visual-question-answering capabilities.
-
-Do not interpret an empty detection result as definitive proof that the person is not wearing headphones.
-
-## 5. AI Inference Requirements
-
-Load the model once during NestJS application initialization.
-
-Use the Transformers.js Florence-2 APIs:
-
-- Florence2ForConditionalGeneration
-- AutoProcessor
-- RawImage
-
-Investigate and implement the exact API signatures supported by the installed Transformers.js version and selected ONNX model.
-
-The inference pipeline should:
-
-1. Accept an uploaded image frame.
-2. Decode the image.
-3. Resize it appropriately while maintaining aspect ratio.
-4. Construct the open-vocabulary detection prompt.
-5. Run Florence-2 inference.
-6. Decode generated output.
-7. Run Florence-2 post-processing.
-8. Normalize the output into application-specific JSON.
-9. Dispose of temporary tensors where applicable.
-
-Use configurable model precision and execution providers.
-
-Start with a compatible CPU configuration, then investigate ONNX Runtime WebGPU or other supported acceleration options.
-
-Do not assume GPU acceleration is available on every machine.
-
-## 6. Backend API Design
-
-Create the following REST endpoints.
-
-### GET /api/health
-
-Return:
-
-{
-  "status": "ok",
-  "modelLoaded": true,
-  "model": "Florence-2-base"
-}
-
-### GET /api/model/status
-
-Return the model loading state:
-
-{
-  "loaded": true,
-  "loading": false,
-  "modelName": "onnx-community/Florence-2-base",
-  "device": "cpu"
-}
-
-### POST /api/detection/analyze
-
-Accept a multipart/form-data image upload.
-
-Perform Florence-2 inference and return:
-
-{
-  "success": true,
-  "personDetected": true,
-  "accessoryDetected": true,
-  "category": "headphones",
-  "confidence": null,
-  "detections": [
-    {
-      "label": "headphones",
-      "box": {
-        "x": 120,
-        "y": 45,
-        "width": 180,
-        "height": 100
-      }
-    }
-  ],
-  "status": "HEADPHONES_DETECTED",
-  "model": "Florence-2-base",
-  "processingTimeMs": 450
-}
+Consider separate left-ear and right-ear crops when appropriate.
 
 Important:
-- Florence-2's generated text or detection score must not be represented as a probability unless the model actually provides a calibrated confidence score.
-- Use null when confidence is unavailable.
-- Normalize bounding-box coordinates to the original image dimensions.
-- Make the API output consistent even when no detections are returned.
 
-## 7. Suggested NestJS Project Structure
+Small earbuds are difficult to detect. Do not assume that an invisible or undetected earbud is absent.
 
-Organize the backend using modular architecture.
+Use the UNCERTAIN classification whenever the ears are not sufficiently visible or model evidence is weak.
+
+## Module D: Face Detection and Face Landmarks
+
+Technology: Google MediaPipe Face Landmarker.
+
+Official documentation:
+
+https://developers.google.com/edge/mediapipe/solutions/vision/face_landmarker
+
+Requirements:
+
+- Detect the candidate's face.
+- Extract facial landmarks.
+- Estimate head orientation.
+- Identify when the face is not visible.
+- Identify sustained left/right/downward head movements.
+- Detect when the candidate leaves the camera view.
+
+Use facial transformation matrices or suitable landmarks for head-pose estimation.
+
+Do not classify ordinary eye or head movement as misconduct.
+
+Expected events:
+
+- FACE_DETECTED
+- FACE_NOT_VISIBLE
+- HEAD_TURNED_LEFT
+- HEAD_TURNED_RIGHT
+- HEAD_LOOKING_DOWN
+- CANDIDATE_ABSENT
+
+Use temporal smoothing and configurable thresholds.
+
+## Module E: Hand Detection
+
+Technology: Google MediaPipe Hand Landmarker.
+
+Official documentation:
+
+https://developers.google.com/edge/mediapipe/solutions/vision/hand_landmarker
+
+Requirements:
+
+- Detect left and right hands.
+- Track hand landmarks.
+- Estimate hand positions.
+- Detect possible phone-holding gestures.
+- Track hands near the candidate's face or desk.
+
+Use this module as supporting evidence for phone interaction, not as a standalone cheating detector.
+
+## Module F: Body Pose Detection
+
+Technology: Google MediaPipe Pose Landmarker.
+
+Official documentation:
+
+https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker
+
+Requirements:
+
+- Detect body landmarks.
+- Estimate candidate posture.
+- Identify major posture changes.
+- Detect when the candidate moves out of the camera frame.
+- Provide additional context for event analysis.
+
+Do not make misconduct decisions based only on body posture.
+
+---
+
+# 4. Model Selection
+
+## Primary Object Detection Model
+
+Use YOLO26 Nano as the initial model candidate.
+
+Model family:
+
+https://docs.ultralytics.com/models/yolo26/
+
+Hugging Face:
+
+https://huggingface.co/Ultralytics/YOLO26
+
+Start by evaluating the pretrained YOLO26n object-detection model.
+
+Use it for:
+
+- Person detection.
+- Mobile phone detection.
+- Other COCO-supported objects.
+
+For headphones and earphones, train a separate custom YOLO26n model.
+
+## Model Export
+
+Export trained models to ONNX.
+
+Investigate:
+
+- FP32 ONNX.
+- FP16 ONNX where supported.
+- INT8 quantized ONNX.
+
+Benchmark all suitable formats.
+
+Do not assume the smallest model is always the most accurate.
+
+## JavaScript Inference Runtime
+
+Use:
+
+`onnxruntime-web`
+
+Official documentation:
+
+https://onnxruntime.ai/docs/tutorials/web/
+
+Use supported execution providers:
+
+- WebGPU when available.
+- WASM CPU as fallback.
+
+Select the execution provider based on actual browser and device capabilities.
+
+## MediaPipe
+
+Install:
+
+`@mediapipe/tasks-vision`
+
+Documentation:
+
+https://developers.google.com/edge/mediapipe/solutions/vision/guide
+
+Use:
+
+- FaceLandmarker.
+- HandLandmarker.
+- PoseLandmarker.
+
+Run MediaPipe inference directly in the browser.
+
+---
+
+# 5. Updated System Architecture
+
+Implement the following architecture:
+
+CANDIDATE LAPTOP:
+
+React Frontend
+    |
+    |-- Webcam API
+    |
+    |-- Frame Scheduler
+    |
+    |-- YOLO Object Detection
+    |       |
+    |       |-- Person Detection
+    |       |-- Phone Detection
+    |       |-- Headphone Detection
+    |       |-- Earbud Detection
+    |
+    |-- MediaPipe
+    |       |
+    |       |-- Face Landmarker
+    |       |-- Hand Landmarker
+    |       |-- Pose Landmarker
+    |
+    |-- Tracking and Temporal Event Engine
+    |
+    |-- Event Aggregator
+            |
+            |-- NestJS REST API
+            |-- NestJS WebSocket Gateway
+
+SERVER:
+
+NestJS Backend
+    |
+    |-- Authentication
+    |-- Candidate Sessions
+    |-- Exam Sessions
+    |-- Interview Sessions
+    |-- Monitoring Events
+    |-- Event Storage
+    |-- Monitoring Reports
+    |-- Audit Logs
+
+DATABASE:
+
+PostgreSQL
+
+Optional Redis for real-time session state, caching and distributed processing.
+
+---
+
+# 6. Frontend Requirements
+
+Build using React and TypeScript.
+
+Create a responsive monitoring interface.
+
+## Dashboard Sections
+
+### Header
+
+Display:
+
+- Application name.
+- Current candidate.
+- Exam/interview session ID.
+- Camera status.
+- AI model status.
+- Backend connection status.
+
+### Webcam Preview
+
+Display:
+
+- Live webcam video.
+- YOLO bounding boxes.
+- Person IDs.
+- Phone detection boxes.
+- Headphone detection boxes.
+- Face landmarks when enabled.
+- Hand landmarks when enabled.
+
+### Monitoring Panel
+
+Display:
+
+- Number of people visible.
+- Candidate visibility.
+- Headphone detection status.
+- Phone detection status.
+- Face visibility.
+- Hand tracking status.
+- Latest monitoring events.
+
+### Event Timeline
+
+Display timestamped events such as:
+
+- Additional person detected.
+- Phone detected.
+- Possible phone interaction.
+- Headphones detected.
+- Face not visible.
+- Candidate absent.
+
+Each event must include:
+
+- Event type.
+- Timestamp.
+- Confidence or evidence quality where available.
+- Duration where applicable.
+- Review status.
+
+### Controls
+
+- Start Camera.
+- Stop Camera.
+- Start Monitoring.
+- Pause Monitoring.
+- Stop Monitoring.
+
+Do not start recording or monitoring without clear user consent and camera permission.
+
+---
+
+# 7. Browser-Based Inference Requirements
+
+This is a critical architectural requirement.
+
+Do not send every webcam frame to NestJS.
+
+The frontend must:
+
+1. Access the camera using MediaDevices API.
+2. Capture frames locally.
+3. Schedule model inference.
+4. Execute YOLO through ONNX Runtime Web.
+5. Execute MediaPipe tasks locally.
+6. Track detection results.
+7. Generate monitoring events locally.
+8. Send only relevant structured events to NestJS.
+
+Raw webcam frames must not be transmitted to the server by default.
+
+The system should support configurable inference settings.
+
+Initial experimental settings:
+
+- Webcam resolution: 640x480.
+- YOLO detection interval: 250–500 ms.
+- Headphone crop detection: 500–1500 ms.
+- Face landmarks: 100–200 ms.
+- Hand landmarks: 100–250 ms.
+- Pose landmarks: 250–500 ms.
+
+These are initial tuning values, not mandatory fixed intervals.
+
+Adjust them based on actual laptop performance.
+
+## Performance Requirements
+
+- Avoid overlapping inference requests.
+- Use frame skipping.
+- Reuse model sessions.
+- Resize frames before inference.
+- Crop relevant regions instead of repeatedly processing full frames.
+- Use WebGPU when available.
+- Fall back to WASM when GPU execution is unavailable.
+- Consider Web Workers to avoid blocking the UI.
+- Reduce processing frequency when the candidate is stationary.
+- Implement configurable inference scheduling.
+
+Do not run every model on every frame.
+
+---
+
+# 8. NestJS Backend Requirements
+
+NestJS should manage application logic and monitoring events, not continuously process raw video.
+
+Suggested modules:
 
 backend/
   src/
-    main.ts
     app.module.ts
 
-    ai/
-      ai.module.ts
-      ai.service.ts
-      ai.controller.ts
-      dto/
-        detection-response.dto.ts
+    auth/
+      auth.module.ts
+      auth.service.ts
+      auth.controller.ts
 
-    detection/
-      detection.module.ts
-      detection.service.ts
-      detection.controller.ts
-      dto/
-        analyze-image.dto.ts
+    sessions/
+      sessions.module.ts
+      sessions.service.ts
+      sessions.controller.ts
 
-    health/
-      health.module.ts
-      health.controller.ts
+    candidates/
+      candidates.module.ts
+      candidates.service.ts
+
+    exams/
+      exams.module.ts
+      exams.service.ts
+
+    interviews/
+      interviews.module.ts
+      interviews.service.ts
+
+    monitoring/
+      monitoring.module.ts
+      monitoring.service.ts
+      monitoring.controller.ts
+
+    events/
+      events.module.ts
+      events.service.ts
+      events.gateway.ts
+
+    reports/
+      reports.module.ts
+      reports.service.ts
 
     common/
+      guards/
       filters/
       interceptors/
-      utils/
 
-  package.json
-  tsconfig.json
+## Suggested API Endpoints
 
-The AI service should be responsible for loading and managing Florence-2.
+POST /api/sessions
 
-The detection service should be responsible for processing image requests and returning normalized detection results.
+Create a monitoring session.
 
-## 8. Frontend Requirements
+GET /api/sessions/:id
 
-Create a responsive, modern AI monitoring dashboard.
+Get session details.
 
-The interface should include:
+POST /api/sessions/:id/start
 
-### Header
-- Application name: AI Headphone Detection
-- Model name: Florence-2
-- Backend connection status
-- AI model loading status
+Start monitoring.
 
-### Webcam Section
-- Live webcam preview
-- Start Camera button
-- Stop Camera button
-- Camera permission handling
+POST /api/sessions/:id/stop
 
-### Detection Section
-Display one of the following statuses:
+Stop monitoring.
 
-- HEADPHONES DETECTED
-- EARBUDS DETECTED
-- EARPHONES DETECTED
-- NO ACCESSORIES DETECTED
-- UNCERTAIN
-- NO PERSON DETECTED
+POST /api/sessions/:id/events
 
-### Additional Information
-- Detected category
-- Detection bounding box
-- Inference processing time
-- Last analysis timestamp
-- Model status
+Submit structured monitoring events.
 
-Use green for positive detection, red for no detection, and amber for uncertain results.
+GET /api/sessions/:id/events
 
-## 9. Real-Time Detection Workflow
+Retrieve monitoring events.
 
-Implement the following workflow:
+GET /api/sessions/:id/report
 
-1. User opens the application.
-2. Frontend connects to the NestJS backend.
-3. Backend initializes Florence-2.
-4. Frontend requests webcam access.
-5. User clicks Start Camera.
-6. Frontend captures frames from the video element.
-7. Frontend sends selected frames to `/api/detection/analyze`.
-8. Backend runs Florence-2 inference.
-9. Backend returns normalized JSON.
-10. Frontend updates the detection status.
-11. Frontend draws bounding boxes.
-12. Repeat while the camera is active.
-13. Stop all webcam tracks when the user clicks Stop Camera.
+Generate a monitoring report.
 
-Do not send every video frame immediately.
+GET /api/health
 
-Use a configurable frame capture interval, initially 1–2 seconds.
+Backend health status.
 
-Prevent overlapping inference requests. Use an in-flight request guard.
+## WebSocket Events
 
-Optionally resize frames to a maximum dimension of approximately 640 pixels before uploading.
+Use NestJS WebSocket Gateway.
 
-## 10. Performance Requirements
+Possible event names:
 
-- Initialize the AI model only once.
-- Avoid unnecessary image uploads.
-- Prevent overlapping inference calls.
-- Use a configurable frame interval.
-- Handle inference timeouts.
-- Reuse image-processing resources where practical.
-- Provide loading indicators.
-- Avoid blocking the NestJS event loop with heavy synchronous processing.
-- Consider a worker thread for CPU-heavy inference if required.
-- Implement a graceful shutdown strategy.
+- monitoring.started
+- monitoring.stopped
+- candidate.detected
+- person.additional_detected
+- phone.detected
+- phone.interaction_suspected
+- headphones.detected
+- face.not_visible
+- candidate.absent
+- monitoring.event_updated
 
-## 11. Reliability and Accuracy Requirements
+Do not broadcast raw video frames.
 
-The application must not automatically classify a person as not wearing headphones just because the model returns no bounding boxes.
+---
 
-Consider:
-- Hair covering headphones.
-- Small wireless earbuds.
-- Side-facing camera angles.
-- Poor lighting.
-- Different headphone designs.
-- Partial visibility of ears.
-- Headphones with colors similar to hair.
-- Accessories outside the detection region.
+# 9. Event Processing and Monitoring Logic
 
-Use an UNCERTAIN status when the evidence is insufficient.
+Build a centralized event engine.
 
-Test using images and webcam footage containing:
-- People wearing over-ear headphones.
-- People wearing wireless earbuds.
-- People wearing wired earphones.
-- People without accessories.
-- Different camera angles and lighting conditions.
+The event engine must combine detections across multiple frames.
 
-Measure false positives and false negatives.
+Examples:
 
-If Florence-2 cannot meet acceptable accuracy requirements, design the system so a specialized object-detection model can be added later without changing the frontend API contract.
+### Additional Person
 
-## 12. Security and Privacy
+Trigger an event when an additional person is consistently detected across a configurable number of frames.
 
-- Process webcam images locally on the user's machine.
-- Do not transmit webcam images to third-party APIs.
-- Restrict CORS to the frontend origin.
-- Validate uploaded image MIME types and file sizes.
-- Do not permanently store webcam images.
-- Delete temporary image files after inference.
-- Keep model downloads separate from user image processing.
-- Do not expose unnecessary backend internals.
+### Phone Interaction
 
-## 13. Environment Configuration
+Combine:
 
-Use environment variables for configurable settings.
+- Phone detection.
+- Hand detection.
+- Spatial proximity.
+- Temporal persistence.
+
+Generate a possible phone-interaction event only when sufficient evidence exists.
+
+### Headphone Detection
+
+Combine:
+
+- Person detection.
+- Head-region extraction.
+- Headphone detection.
+- Detection persistence.
+
+### Face Visibility
+
+Generate a face-not-visible event only after a configurable timeout.
+
+### Candidate Absence
+
+Generate an absence event when the primary candidate remains outside the frame for a configurable period.
+
+Avoid generating duplicate events every frame.
+
+Each event should have:
+
+- Start timestamp.
+- End timestamp.
+- Duration.
+- Event category.
+- Evidence quality.
+- Review status.
+
+---
+
+# 10. Database Design
+
+Use PostgreSQL.
+
+Suggested entities:
+
+### Users
+
+- id
+- name
+- email
+- role
+
+### Candidates
+
+- id
+- userId
+- candidateReference
+
+### MonitoringSessions
+
+- id
+- candidateId
+- sessionType
+- startedAt
+- endedAt
+- status
+
+### MonitoringEvents
+
+- id
+- sessionId
+- eventType
+- startedAt
+- endedAt
+- duration
+- confidence
+- evidenceQuality
+- reviewStatus
+- metadata
+
+### ModelConfigurations
+
+- id
+- modelName
+- modelVersion
+- modelFormat
+- configuration
+
+Do not store raw webcam footage by default.
+
+---
+
+# 11. Privacy, Security and Fairness
+
+This system is intended for examination and interview monitoring.
+
+Implement:
+
+- Clear candidate notification.
+- Explicit consent.
+- Camera permission handling.
+- Local-first video processing.
+- No default raw video uploads.
+- Configurable event retention.
+- Access-controlled monitoring reports.
+- Audit logs.
+- Secure authentication.
+- Encrypted network communication.
+
+Important fairness requirements:
+
+- Never automatically label a candidate as cheating.
+- Looking away is not proof of cheating.
+- An additional person is not proof of misconduct.
+- Phone detection alone is not proof of phone usage.
+- No headphone detection does not prove headphones are absent.
+- Allow human reviewers to inspect events.
+- Provide accommodations for disabilities and legitimate exam arrangements.
+- Evaluate model performance across different lighting, skin tones, hairstyles, glasses, camera angles and device qualities.
+
+The system must produce reviewable evidence, not automated misconduct verdicts.
+
+---
+
+# 12. Model Training Strategy
+
+Use pretrained models wherever possible.
+
+## General Detection
+
+Start with pretrained YOLO26n.
+
+Use existing COCO classes:
+
+- Person.
+- Cell phone.
+- Laptop.
+- Book.
+- Other relevant classes.
+
+Do not retrain these classes unnecessarily.
+
+## Custom Accessory Detection
+
+Create a separate dataset for:
+
+- Over-ear headphones.
+- On-ear headphones.
+- Earbuds.
+- Wired earphones.
+- Headsets.
+
+Include:
+
+- Front-facing images.
+- Side-facing images.
+- Different lighting.
+- Different hair styles.
+- Partially occluded accessories.
+- Different headphone colors.
+- Negative examples.
+
+Train a small YOLO26n model.
+
+Evaluate precision, recall, mAP and false-positive rate.
+
+Use subject-separated train/validation/test splits to avoid data leakage.
+
+## Model Versioning
+
+Maintain separate model versions.
 
 Example:
 
-MODEL_ID=onnx-community/Florence-2-base
-MODEL_DEVICE=cpu
-PORT=3000
-FRONTEND_ORIGIN=http://localhost:5173
-MAX_IMAGE_SIZE_MB=5
-FRAME_INTERVAL_MS=1500
+- general-detection-v1
+- headphone-detection-v1
+- headphone-detection-v2
 
-Do not hardcode environment-specific values throughout the application.
+Keep model configuration separate from frontend logic.
 
-## 14. Development Phases
+---
 
-### Phase 1: Backend and model integration
-- Initialize NestJS.
-- Install Transformers.js.
-- Load Florence-2.
-- Verify model initialization.
-- Test inference using one static image.
+# 13. Suggested Project Structure
 
-### Phase 2: Detection API
-- Implement image upload.
-- Implement inference endpoint.
-- Normalize model output.
-- Verify bounding boxes.
+project/
+  frontend/
+    src/
+      components/
+      pages/
+      hooks/
+      services/
+      ai/
+        yolo/
+        mediapipe/
+        tracking/
+        scheduler/
+        event-engine/
+      types/
+      utils/
 
-### Phase 3: Webcam integration
-- Build frontend.
-- Connect laptop webcam.
-- Capture frames.
-- Send frames to NestJS.
+  backend/
+    src/
+      auth/
+      candidates/
+      sessions/
+      exams/
+      interviews/
+      monitoring/
+      events/
+      reports/
+      common/
 
-### Phase 4: Real-time dashboard
-- Show detection status.
-- Draw bounding boxes.
-- Show processing time.
-- Implement Start and Stop controls.
+  models/
+    yolo26n.onnx
+    headphone-detector.onnx
 
-### Phase 5: Testing and optimization
-- Evaluate accuracy.
-- Optimize frame capture frequency.
-- Investigate CPU/GPU acceleration.
-- Improve handling of uncertain predictions.
+  docs/
+    architecture.md
+    model-research.md
+    performance-testing.md
 
-## 15. Expected Final Deliverables
+  README.md
 
-Produce a complete working project with:
+Do not commit large model files to Git unless necessary. Document their download and versioning process.
 
-1. NestJS backend source code.
-2. JavaScript/TypeScript frontend source code.
-3. Florence-2 model integration.
-4. Working webcam integration.
-5. REST API implementation.
-6. Real-time detection dashboard.
-7. Environment configuration example.
-8. README with installation instructions.
-9. Commands to run frontend and backend.
-10. Test instructions and sample API requests.
+---
 
-## 16. Important Instructions to the Coding Agent
+# 14. Development Roadmap
 
-- Do not use Python for the application runtime.
-- Use JavaScript/TypeScript and NestJS.
-- Use Transformers.js with the ONNX-compatible Florence-2 model.
-- Do not replace Florence-2 with a generic LLM.
-- Do not pretend that detection is working before testing actual model inference.
-- Verify package compatibility and exact Florence-2 API signatures against current documentation.
-- Do not fabricate confidence values.
-- Implement the application incrementally.
-- First make static-image inference work, then implement webcam streaming.
-- Provide complete, runnable source code rather than pseudocode.
-- Run tests and fix errors before declaring the project complete.
+## Phase 1: Project Setup
 
-**Final objective:** A working browser-based live headphone detection application powered by Florence-2, using a NestJS backend and JavaScript/TypeScript, with all AI image inference performed locally on the user's laptop.
+- [ ] Initialize React + TypeScript.
+- [ ] Initialize NestJS.
+- [ ] Configure PostgreSQL.
+- [ ] Configure frontend/backend communication.
+- [ ] Implement camera permissions.
+
+## Phase 2: YOLO Integration
+
+- [ ] Obtain pretrained YOLO26n.
+- [ ] Export compatible ONNX model.
+- [ ] Integrate ONNX Runtime Web.
+- [ ] Test person detection.
+- [ ] Test mobile phone detection.
+- [ ] Draw bounding boxes.
+- [ ] Benchmark inference speed.
+
+## Phase 3: MediaPipe Integration
+
+- [ ] Install MediaPipe Tasks Vision.
+- [ ] Integrate Face Landmarker.
+- [ ] Integrate Hand Landmarker.
+- [ ] Integrate Pose Landmarker.
+- [ ] Test multiple faces.
+- [ ] Test hand landmarks.
+- [ ] Test head orientation.
+- [ ] Benchmark performance.
+
+## Phase 4: Custom Headphone Model
+
+- [ ] Collect headphone images.
+- [ ] Collect earbud images.
+- [ ] Collect wired earphone images.
+- [ ] Annotate dataset.
+- [ ] Train YOLO26n.
+- [ ] Export ONNX.
+- [ ] Integrate custom detector.
+- [ ] Test accuracy.
+
+## Phase 5: Event Engine
+
+- [ ] Implement person tracking.
+- [ ] Integrate ByteTrack if needed.
+- [ ] Implement additional-person events.
+- [ ] Implement phone-interaction analysis.
+- [ ] Implement headphone events.
+- [ ] Implement candidate absence events.
+- [ ] Implement temporal smoothing.
+- [ ] Implement event deduplication.
+
+## Phase 6: Backend and Dashboard
+
+- [ ] Implement NestJS monitoring APIs.
+- [ ] Implement WebSocket communication.
+- [ ] Implement event storage.
+- [ ] Build monitoring dashboard.
+- [ ] Build session reports.
+- [ ] Add review workflow.
+
+## Phase 7: Optimization and Testing
+
+- [ ] Benchmark on low-end laptops.
+- [ ] Benchmark on mid-range laptops.
+- [ ] Compare CPU and WebGPU.
+- [ ] Test memory usage.
+- [ ] Test long-running sessions.
+- [ ] Test webcam disconnection.
+- [ ] Test model loading failures.
+- [ ] Measure false positives and false negatives.
+- [ ] Validate privacy controls.
+
+---
+
+# 15. Performance Goals
+
+These are initial engineering targets, not established model guarantees.
+
+- Keep the interface responsive during inference.
+- Avoid overlapping model requests.
+- Minimize CPU and memory consumption.
+- Aim for smooth webcam preview.
+- Target approximately 5–15 AI detection updates per second on supported laptops, with adaptive scheduling.
+- Use lower inference frequency when resources are limited.
+- Ensure camera processing does not block application interactions.
+- Support CPU-only fallback.
+
+Benchmark actual hardware before setting final performance targets.
+
+---
+
+# 16. Important Instructions to the Coding Agent
+
+1. Completely remove Florence-2 from the proposed architecture.
+2. Do not use large Vision-Language Models for continuous monitoring.
+3. Use YOLO for general and custom object detection.
+4. Use MediaPipe for face, hand and body landmarks.
+5. Use ByteTrack only where tracking is needed.
+6. Run inference locally in the browser.
+7. Use ONNX Runtime Web for YOLO inference.
+8. Use MediaPipe Tasks Vision for landmark detection.
+9. Use NestJS for sessions, event processing, persistence and reporting.
+10. Do not send raw webcam frames to the backend by default.
+11. Implement models as independent services.
+12. Implement adaptive frame scheduling.
+13. Make model paths and versions configurable.
+14. Verify model compatibility and licensing.
+15. Write actual working source code.
+16. Test each model independently before integrating them.
+17. Do not fabricate detection results or confidence scores.
+18. Keep the code modular so individual models can be replaced later.
+
+Do not attempt to implement all modules simultaneously.
+
+Start with YOLO person and phone detection, verify browser inference, then integrate MediaPipe, and finally add the custom headphone detector.
+
+---
+
+# 17. Final Product Vision
+
+Build a lightweight, privacy-conscious, real-time AI monitoring system for online examinations and interviews.
+
+The application should combine:
+
+- YOLO for object detection.
+- MediaPipe for face, hand and body analysis.
+- ByteTrack for tracking.
+- A custom event engine for monitoring.
+- NestJS for backend services.
+- React for the user interface.
+
+The core architectural principle is:
+
+**Detect locally, process efficiently, transmit only necessary events, and leave final decisions to human reviewers.**
+
+The system must work on ordinary candidate laptops without requiring expensive GPUs or continuous cloud-based AI inference.

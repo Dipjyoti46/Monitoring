@@ -3,8 +3,11 @@ dist/
 coverage/
 *.tsbuildinfo
 
-# Downloaded model weights (re-downloadable, ~1 GB)
-.model-cache/
-
 # Local configuration
 .env
+
+# Embedded development database (DATABASE_URL=pglite://.pglite)
+.pglite/
+
+# Florence-2 model cache from the V1 branch (not used by v2; safe to delete)
+.model-cache/

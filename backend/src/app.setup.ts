@@ -7,7 +7,7 @@ export function configureApp(app: INestApplication): AppConfigType {
   app.setGlobalPrefix('api');
   app.enableCors({
     origin: config.frontendOrigins,
-    methods: ['GET', 'POST'],
+    methods: ['GET', 'POST', 'PATCH', 'DELETE'],
   });
   return config;
 }

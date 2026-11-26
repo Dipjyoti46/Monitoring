@@ -1,7 +1,7 @@
 {
-  "name": "headphone-detection-frontend",
-  "version": "0.1.0",
-  "description": "Browser webcam client for the local Florence-2 headphone detection backend.",
+  "name": "proctoring-frontend",
+  "version": "0.2.0",
+  "description": "Candidate-side monitoring app: webcam, in-browser YOLO (ONNX Runtime Web) and MediaPipe inference, structured events only.",
   "private": true,
   "license": "UNLICENSED",
   "type": "module",
@@ -11,9 +11,21 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:e2e": "node e2e/run-e2e.mjs"
+    "test:e2e": "node e2e/run-e2e.mjs",
+    "benchmark": "node e2e/run-benchmark.mjs",
+    "landmarks": "node e2e/run-landmarks.mjs"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "^1.2.3",
+    "onnxruntime-web": "1.31.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "@webgpu/types": "^0.1.74",
     "playwright-core": "^1.65.1",
     "sharp": "^0.35.5",
     "typescript": "^6.0.2",

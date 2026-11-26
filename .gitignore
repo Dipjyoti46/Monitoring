@@ -1,0 +1,3 @@
+# Downloaded training data (Roboflow exports etc.). Rebuilt into models/datasets/ by
+# models/scripts/build_headphone_dataset_v2.py; too large to commit.
+Dataset/

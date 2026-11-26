@@ -1,0 +1,7 @@
+# Model export / training tooling (development only; never needed at runtime).
+# Install: py -3.12 -m venv models/.venv && models/.venv/Scripts/pip install -r models/requirements.txt
+ultralytics>=8.4.0
+onnx>=1.17
+onnxslim>=0.1.50
+onnxruntime>=1.20
+onnxconverter-common>=1.14

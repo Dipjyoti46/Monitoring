@@ -1,0 +1,497 @@
+{
+  "model": "general-detection-v1",
+  "variant": "640-fp32",
+  "confThreshold": 0.25,
+  "images": {
+    "headphones-around-neck.jpg": {
+      "width": 960,
+      "height": 640,
+      "detections": [
+        {
+          "label": "person",
+          "score": 0.9369,
+          "box": [
+            83.1,
+            1.2,
+            960.0,
+            636.3
+          ]
+        }
+      ]
+    },
+    "headphones-on-ears.jpg": {
+      "width": 960,
+      "height": 1438,
+      "detections": [
+        {
+          "label": "person",
+          "score": 0.8604,
+          "box": [
+            54.2,
+            48.0,
+            950.7,
+            1349.8
+          ]
+        }
+      ]
+    },
+    "no-accessory.jpg": {
+      "width": 960,
+      "height": 949,
+      "detections": [
+        {
+          "label": "person",
+          "score": 0.9496,
+          "box": [
+            36.8,
+            77.6,
+            908.6,
+            939.4
+          ]
+        }
+      ]
+    },
+    "phone-hand-closeup.jpg": {
+      "width": 960,
+      "height": 640,
+      "detections": [
+        {
+          "label": "laptop",
+          "score": 0.9566,
+          "box": [
+            174.0,
+            2.1,
+            704.9,
+            581.7
+          ]
+        },
+        {
+          "label": "person",
+          "score": 0.7221,
+          "box": [
+            346.1,
+            0.0,
+            959.0,
+            633.3
+          ]
+        },
+        {
+          "label": "cell phone",
+          "score": 0.5841,
+          "box": [
+            284.7,
+            207.6,
+            451.8,
+            414.4
+          ]
+        }
+      ]
+    },
+    "phone-in-hand-desk.jpg": {
+      "width": 960,
+      "height": 641,
+      "detections": [
+        {
+          "label": "laptop",
+          "score": 0.951,
+          "box": [
+            159.9,
+            241.5,
+            520.6,
+            554.4
+          ]
+        },
+        {
+          "label": "person",
+          "score": 0.9393,
+          "box": [
+            488.2,
+            3.5,
+            872.8,
+            636.1
+          ]
+        },
+        {
+          "label": "donut",
+          "score": 0.8821,
+          "box": [
+            413.8,
+            562.8,
+            509.5,
+            640.8
+          ]
+        },
+        {
+          "label": "cup",
+          "score": 0.6833,
+          "box": [
+            304.7,
+            536.2,
+            398.7,
+            639.1
+          ]
+        },
+        {
+          "label": "donut",
+          "score": 0.3773,
+          "box": [
+            501.5,
+            565.4,
+            576.4,
+            641.0
+          ]
+        },
+        {
+          "label": "clock",
+          "score": 0.318,
+          "box": [
+            629.1,
+            406.8,
+            660.5,
+            437.0
+          ]
+        },
+        {
+          "label": "donut",
+          "score": 0.2846,
+          "box": [
+            500.4,
+            564.9,
+            575.7,
+            641.0
+          ]
+        }
+      ]
+    },
+    "phone-in-hand-webcam.jpg": {
+      "width": 960,
+      "height": 1093,
+      "detections": [
+        {
+          "label": "person",
+          "score": 0.9413,
+          "box": [
+            62.0,
+            32.0,
+            960.0,
+            994.1
+          ]
+        },
+        {
+          "label": "dining table",
+          "score": 0.7454,
+          "box": [
+            0.0,
+            851.1,
+            960.0,
+            1091.4
+          ]
+        },
+        {
+          "label": "cell phone",
+          "score": 0.3759,
+          "box": [
+            616.4,
+            817.7,
+            785.0,
+            937.3
+          ]
+        }
+      ]
+    },
+    "phone-on-desk.jpg": {
+      "width": 960,
+      "height": 640,
+      "detections": [
+        {
+          "label": "laptop",
+          "score": 0.8966,
+          "box": [
+            711.6,
+            3.7,
+            959.7,
+            432.8
+          ]
+        },
+        {
+          "label": "cell phone",
+          "score": 0.798,
+          "box": [
+            21.9,
+            300.8,
+            198.3,
+            540.5
+          ]
+        },
+        {
+          "label": "potted plant",
+          "score": 0.766,
+          "box": [
+            0.0,
+            0.0,
+            273.4,
+            155.1
+          ]
+        },
+        {
+          "label": "scissors",
+          "score": 0.6762,
+          "box": [
+            781.8,
+            348.8,
+            959.8,
+            524.1
+          ]
+        }
+      ]
+    },
+    "two-people-phones-desk.jpg": {
+      "width": 960,
+      "height": 795,
+      "detections": [
+        {
+          "label": "laptop",
+          "score": 0.8641,
+          "box": [
+            205.9,
+            311.0,
+            406.9,
+            439.2
+          ]
+        },
+        {
+          "label": "person",
+          "score": 0.8594,
+          "box": [
+            506.9,
+            128.7,
+            634.8,
+            355.0
+          ]
+        },
+        {
+          "label": "person",
+          "score": 0.8424,
+          "box": [
+            312.5,
+            149.0,
+            399.2,
+            352.8
+          ]
+        },
+        {
+          "label": "dining table",
+          "score": 0.5152,
+          "box": [
+            0.0,
+            326.8,
+            954.9,
+            785.5
+          ]
+        },
+        {
+          "label": "bottle",
+          "score": 0.4492,
+          "box": [
+            439.5,
+            310.3,
+            503.0,
+            477.7
+          ]
+        },
+        {
+          "label": "cell phone",
+          "score": 0.4011,
+          "box": [
+            384.6,
+            559.1,
+            468.3,
+            622.5
+          ]
+        },
+        {
+          "label": "cell phone",
+          "score": 0.3222,
+          "box": [
+            492.7,
+            560.4,
+            571.3,
+            624.4
+          ]
+        },
+        {
+          "label": "microwave",
+          "score": 0.3149,
+          "box": [
+            868.6,
+            183.1,
+            912.6,
+            292.3
+          ]
+        },
+        {
+          "label": "cup",
+          "score": 0.2673,
+          "box": [
+            553.3,
+            365.9,
+            584.6,
+            393.6
+          ]
+        }
+      ]
+    },
+    "wired-earphones-frontal.jpg": {
+      "width": 960,
+      "height": 640,
+      "detections": [
+        {
+          "label": "person",
+          "score": 0.9498,
+          "box": [
+            49.1,
+            158.2,
+            602.5,
+            637.5
+          ]
+        },
+        {
+          "label": "person",
+          "score": 0.8597,
+          "box": [
+            705.2,
+            341.4,
+            775.8,
+            523.5
+          ]
+        },
+        {
+          "label": "person",
+          "score": 0.8285,
+          "box": [
+            569.2,
+            341.0,
+            632.3,
+            504.2
+          ]
+        },
+        {
+          "label": "person",
+          "score": 0.7804,
+          "box": [
+            757.5,
+            331.3,
+            828.2,
+            516.9
+          ]
+        },
+        {
+          "label": "person",
+          "score": 0.7715,
+          "box": [
+            531.3,
+            345.2,
+            573.2,
+            470.1
+          ]
+        },
+        {
+          "label": "person",
+          "score": 0.7511,
+          "box": [
+            810.1,
+            325.9,
+            854.3,
+            491.8
+          ]
+        },
+        {
+          "label": "person",
+          "score": 0.7315,
+          "box": [
+            660.5,
+            324.0,
+            711.1,
+            487.8
+          ]
+        },
+        {
+          "label": "person",
+          "score": 0.6423,
+          "box": [
+            628.2,
+            360.2,
+            674.2,
+            501.1
+          ]
+        },
+        {
+          "label": "person",
+          "score": 0.5968,
+          "box": [
+            903.5,
+            289.2,
+            959.6,
+            602.6
+          ]
+        },
+        {
+          "label": "person",
+          "score": 0.5496,
+          "box": [
+            882.1,
+            321.2,
+            929.1,
+            498.4
+          ]
+        },
+        {
+          "label": "traffic light",
+          "score": 0.4612,
+          "box": [
+            755.5,
+            276.9,
+            784.4,
+            321.3
+          ]
+        },
+        {
+          "label": "person",
+          "score": 0.4508,
+          "box": [
+            423.7,
+            327.4,
+            490.2,
+            451.7
+          ]
+        }
+      ]
+    },
+    "wired-earphones-side.jpg": {
+      "width": 960,
+      "height": 720,
+      "detections": [
+        {
+          "label": "person",
+          "score": 0.9019,
+          "box": [
+            53.3,
+            0.0,
+            819.5,
+            716.4
+          ]
+        },
+        {
+          "label": "chair",
+          "score": 0.6415,
+          "box": [
+            666.5,
+            7.8,
+            959.3,
+            713.2
+          ]
+        }
+      ]
+    }
+  }
+}

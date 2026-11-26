@@ -1,0 +1,18 @@
+# Python environment and downloaded weights
+.venv/
+.cache/
+__pycache__/
+
+# Exported model files are reproducible from scripts/ (see README.md); only registry.json is committed.
+*.onnx
+*.pt
+*.task
+
+# Training data (rebuilt by scripts/build_headphone_dataset.py) and training runs.
+datasets/
+runs/
+
+# Trained models cannot be re-created byte for byte (training randomness, source photos may
+# disappear): keep their weights and ONNX files, one folder per version.
+!headphone-detection-v*/*.onnx
+!headphone-detection-v*/*.pt

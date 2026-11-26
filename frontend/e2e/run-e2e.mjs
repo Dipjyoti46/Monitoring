@@ -1,30 +1,32 @@
 /**
- * Browser end-to-end test: a real Chromium browser (Edge or Chrome already installed on the
- * machine) with a fake webcam that shows a test photo, against the real backend and model.
+ * Browser end-to-end test of the monitoring page with a fake webcam.
  *
- *   1. Start the backend first:   cd ../backend && npm run start:prod
- *   2. Then run:                  npm run test:e2e [-- <image> <expected status>]
+ *   npm run test:e2e [-- <image> <people> <phone: yes|no> [<head: forward|left|right|down|up|none>] [<min hands>]]
+ *   E2E_PROVIDER=wasm npm run test:e2e   (YOLO on the CPU/WebAssembly path)
+ *   E2E_PREVIEW=1 npm run test:e2e       (test the production build; run `npm run build` first)
+ *   E2E_EXPECT_FACE_NOTE="without a visible body"  (the "Faces visible" tile must show this note)
+ *   E2E_EXPECT_LIVENESS="not confirmed"     (wait up to 35 s for this liveness verdict)
+ *   E2E_EXPECT_HEADPHONES=yes|no            (the experimental headphone check must / must not find any)
+ *   E2E_MODULES='{"headphones":false}'     (switch modules off)
+ *   E2E_HEADPHONE_MODELS=v1+v3|v3|both|v2|v1     (choose the headphone model(s))
+ *   E2E_SAMPLE_PHONE=15                     (report how often a phone is found over 15 s of YOLO frames)
  *
- * Defaults: backend/test/fixtures/images/headphones-on-ears.jpg, HEADPHONES_DETECTED.
- * Env: E2E_BROWSER=msedge|chrome (default msedge), E2E_API=http://localhost:3000/api
+ * Starts the backend (from ../backend/dist, in-memory database) unless one already answers on
+ * :3000, starts Vite, and drives the installed Edge/Chrome. Checks consent gating, live detection
+ * by all five models, each model's rate, main-thread responsiveness, pause/stop, camera release,
+ * and that nothing is uploaded: no POST requests, no third-party hosts.
  */
-import { mkdir, writeFile } from 'node:fs/promises';
+import { spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright-core';
-import sharp from 'sharp';
-import { createServer } from 'vite';
+import { ARTIFACTS, FRONTEND_ROOT, TEST_IMAGES, fakeCameraArgs, launchBrowser, makeFakeCamera, startVite } from './lib.mjs';
 
-const here = path.dirname(fileURLToPath(import.meta.url));
-const frontendRoot = path.resolve(here, '..');
-const artifacts = path.join(here, 'artifacts');
-const api = process.env.E2E_API ?? 'http://localhost:3000/api';
-const [imageArg, expectedArg] = process.argv.slice(2);
-const image = path.resolve(
-  imageArg ?? path.join(frontendRoot, '..', 'backend', 'test', 'fixtures', 'images', 'headphones-on-ears.jpg'),
-);
-const expectedStatus = expectedArg ?? 'HEADPHONES_DETECTED';
-const STATUS_TEXT = expectedStatus.replaceAll('_', ' ');
+const [imageArg = 'phone-in-hand-webcam.jpg', peopleArg = '1', phoneArg = 'yes', headArg, handsArg] =
+  process.argv.slice(2);
+const expectedPeople = Number(peopleArg);
+const expectPhone = phoneArg === 'yes';
+const HEAD_TEXT = { forward: 'forward', left: 'turned left', right: 'turned right', down: 'looking down', up: 'looking up', none: 'no face' };
 
 const failures = [];
 const check = (ok, message) => {
@@ -32,170 +34,239 @@ const check = (ok, message) => {
   if (!ok) failures.push(message);
 };
 
-/** Writes a 1280x720 Y4M video (BT.601 limited range, 4:2:0) showing `image`, for Chromium's fake camera. */
-async function makeFakeCamera(source, target) {
-  const width = 1280;
-  const height = 720;
-  const rgb = await sharp(source)
-    .rotate()
-    // Crop to 16:9 from the top, like a person sitting in front of a laptop webcam. Letterboxing
-    // a portrait photo instead makes the face ~11% of the frame width, which (correctly) gives
-    // UNCERTAIN rather than a detection.
-    .resize(width, height, { fit: 'cover', position: 'north' })
-    .removeAlpha()
-    .raw()
-    .toBuffer();
-  const yPlane = Buffer.alloc(width * height);
-  const uPlane = Buffer.alloc((width / 2) * (height / 2));
-  const vPlane = Buffer.alloc((width / 2) * (height / 2));
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const i = (y * width + x) * 3;
-      const [r, g, b] = [rgb[i] / 255, rgb[i + 1] / 255, rgb[i + 2] / 255];
-      yPlane[y * width + x] = Math.round(16 + 65.481 * r + 128.553 * g + 24.966 * b);
-    }
+async function backendUp() {
+  try {
+    return (await fetch('http://localhost:3000/api/health')).ok;
+  } catch {
+    return false;
   }
-  for (let y = 0; y < height; y += 2) {
-    for (let x = 0; x < width; x += 2) {
-      let [r, g, b] = [0, 0, 0];
-      for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
-        const i = ((y + dy) * width + (x + dx)) * 3;
-        r += rgb[i] / 255 / 4;
-        g += rgb[i + 1] / 255 / 4;
-        b += rgb[i + 2] / 255 / 4;
-      }
-      const c = (y / 2) * (width / 2) + x / 2;
-      uPlane[c] = Math.round(128 - 37.797 * r - 74.203 * g + 112 * b);
-      vPlane[c] = Math.round(128 + 112 * r - 93.786 * g - 18.214 * b);
-    }
-  }
-  const frame = Buffer.concat([Buffer.from('FRAME\n'), yPlane, uPlane, vPlane]);
-  const header = Buffer.from(`YUV4MPEG2 W${width} H${height} F30:1 Ip A1:1 C420jpeg\n`);
-  await writeFile(target, Buffer.concat([header, frame, frame]));
 }
 
-async function waitForModel() {
-  for (let i = 0; i < 120; i++) {
-    try {
-      const status = await (await fetch(`${api}/model/status`)).json();
-      if (status.loaded) return status;
-    } catch {
-      // backend not up yet
-    }
-    await new Promise((r) => setTimeout(r, 1000));
-  }
-  throw new Error(`Backend at ${api} did not report a loaded model within 2 minutes. Is it running?`);
+async function ensureBackend() {
+  if (await backendUp()) return null;
+  const main = path.resolve(FRONTEND_ROOT, '..', 'backend', 'dist', 'main.js');
+  if (!existsSync(main)) throw new Error('Backend not built: run "npm run build" in backend/ first');
+  const child = spawn(process.execPath, [main], {
+    env: { ...process.env, DATABASE_URL: 'pglite://memory', PORT: '3000' },
+    stdio: 'ignore',
+  });
+  for (let i = 0; i < 60 && !(await backendUp()); i++) await new Promise((r) => setTimeout(r, 500));
+  if (!(await backendUp())) throw new Error('Backend did not start');
+  return child;
 }
 
-await mkdir(artifacts, { recursive: true });
-const model = await waitForModel();
-console.log(`Backend ready: ${model.modelName} on ${model.device}`);
+await mkdir(ARTIFACTS, { recursive: true });
+const video = path.join(ARTIFACTS, 'fake-camera.y4m');
+await makeFakeCamera(path.isAbsolute(imageArg) ? imageArg : path.join(TEST_IMAGES, imageArg), video);
+console.log(
+  `Fake webcam: ${imageArg} (expect ${expectedPeople} people, phone ${expectPhone ? 'yes' : 'no'}` +
+    `${headArg ? `, head ${headArg}` : ''}${handsArg ? `, ≥${handsArg} hands` : ''})`,
+);
 
-const fakeCamera = path.join(artifacts, 'fake-camera.y4m');
-await makeFakeCamera(image, fakeCamera);
-console.log(`Fake camera: ${path.basename(image)} -> expecting ${expectedStatus}`);
-
-const vite = await createServer({ root: frontendRoot, logLevel: 'warn', server: { port: 5173, strictPort: true } });
-await vite.listen();
-
-const browser = await chromium.launch({
-  channel: process.env.E2E_BROWSER ?? 'msedge',
-  headless: true,
-  args: [
-    '--use-fake-ui-for-media-stream', // auto-accept the camera permission prompt
-    '--use-fake-device-for-media-stream',
-    `--use-file-for-fake-video-capture=${fakeCamera}`,
-  ],
-});
+const backend = await ensureBackend();
+const vite = await startVite();
+const browser = await launchBrowser(fakeCameraArgs(video));
 
 try {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 860 } });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 1000 } });
   const consoleErrors = [];
-  page.on('console', (msg) => msg.type() === 'error' && consoleErrors.push(msg.text()));
-  page.on('pageerror', (err) => consoleErrors.push(String(err)));
-
-  // Track analyze requests to verify the in-flight guard from the outside.
-  let open = 0;
-  let maxOpen = 0;
-  let sent = 0;
-  const isAnalyze = (req) => req.url().endsWith('/detection/analyze') && req.method() === 'POST';
-  page.on('request', (req) => isAnalyze(req) && (sent++, open++, (maxOpen = Math.max(maxOpen, open))));
-  page.on('requestfinished', (req) => isAnalyze(req) && open--);
-  page.on('requestfailed', (req) => isAnalyze(req) && open--);
-
-  // Keep a handle on every camera stream so we can check its tracks are stopped later.
+  page.on('console', (m) => m.type() === 'error' && consoleErrors.push(m.text()));
+  page.on('pageerror', (e) => consoleErrors.push(String(e)));
+  const requests = [];
+  page.on('request', (r) => requests.push({ method: r.method(), url: r.url() }));
+  if (process.env.E2E_PROVIDER) {
+    await page.addInitScript((p) => localStorage.setItem('proctoring.executionProvider', p), process.env.E2E_PROVIDER);
+  }
+  // E2E_MEDIAPIPE_DELEGATE=CPU|GPU forces where the MediaPipe landmarkers run.
+  if (process.env.E2E_MEDIAPIPE_DELEGATE) {
+    await page.addInitScript(
+      (d) => localStorage.setItem('proctoring.mediapipeDelegate', d),
+      process.env.E2E_MEDIAPIPE_DELEGATE,
+    );
+  }
+  // The ear check pop-up would cover the page these checks click on; it has its own test
+  // (run-ear-check.mjs).
+  await page.addInitScript(() => localStorage.setItem('proctoring.earCheckOnStart', 'no'));
+  // E2E_HEADPHONE_MODELS=both|v1|v2 picks the headphone model(s) (default: the app's).
+  if (process.env.E2E_HEADPHONE_MODELS) {
+    await page.addInitScript((m) => localStorage.setItem('proctoring.headphoneModels', m), process.env.E2E_HEADPHONE_MODELS);
+  }
+  // E2E_MODULES='{"headphones":false}' switches modules off (merged over the defaults).
+  if (process.env.E2E_MODULES) {
+    await page.addInitScript((m) => localStorage.setItem('proctoring.modules', m), process.env.E2E_MODULES);
+  }
   await page.addInitScript(() => {
+    // Camera streams, to verify their tracks end on Stop.
     const original = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
     window.__streams = [];
-    navigator.mediaDevices.getUserMedia = async (constraints) => {
-      const stream = await original(constraints);
-      window.__streams.push(stream);
-      return stream;
+    navigator.mediaDevices.getUserMedia = async (c) => {
+      const s = await original(c);
+      window.__streams.push(s);
+      return s;
     };
+    // Main-thread tasks over 50 ms (the browser's "long task" definition).
+    window.__longTasks = [];
+    new PerformanceObserver((list) => {
+      for (const e of list.getEntries()) window.__longTasks.push({ start: e.startTime, duration: e.duration });
+    }).observe({ type: 'longtask', buffered: true });
   });
 
-  /** On a failed wait, print what the page shows and keep a screenshot. */
-  const dumpState = async (label) => {
-    const read = (sel) => page.textContent(sel).catch(() => '?');
-    console.log(`--- page state (${label}) ---`);
-    for (const sel of ['#detection-status', '#detection-error', '#camera-message', '#detail-frames', '#detail-time']) {
-      console.log(`  ${sel}: ${(await read(sel))?.trim()}`);
-    }
-    console.log(`  evidence: ${(await page.$$eval('#detail-evidence li', (els) => els.map((e) => e.textContent))).join(' | ')}`);
-    console.log(`  video: ${JSON.stringify(await page.evaluate(() => { const v = document.querySelector('video'); return { w: v.videoWidth, h: v.videoHeight, ready: v.readyState }; }))}`);
-    console.log(`  requests sent: ${sent}, console errors: ${consoleErrors.join(' | ') || 'none'}`);
-    await page.screenshot({ path: path.join(artifacts, `failure-${label}.png`) });
-  };
-  const waitOrDump = async (label, fn, arg, timeout) => {
-    try {
-      await page.waitForFunction(fn, arg, { timeout });
-    } catch (error) {
-      await dumpState(label);
-      throw error;
-    }
-  };
-
   await page.goto('http://localhost:5173/');
-  await page.waitForFunction(
-    () => document.querySelector('#model-status')?.textContent?.includes('ready'),
-    null,
-    { timeout: 15_000 },
-  );
-  check(true, `header shows "${await page.textContent('#backend-status')}" / "${await page.textContent('#model-status')}"`);
+  const text = (selector) => page.locator(selector).innerText();
 
-  const startedAt = Date.now();
-  await page.click('#start-button');
-  await waitOrDump(
-    'status',
-    (text) => document.querySelector('#detection-status')?.textContent === text,
-    STATUS_TEXT,
-    60_000,
-  );
-  check(true, `status became "${STATUS_TEXT}" ${((Date.now() - startedAt) / 1000).toFixed(1)}s after Start`);
+  await page.getByText('Backend connected').waitFor({ timeout: 20_000 });
+  await page.locator('.pill', { hasText: 'AI model' }).filter({ hasText: /(\d)\/\1 ready/ }).waitFor({ timeout: 90_000 });
+  const modelPill = (await page.locator('.pill', { hasText: 'AI model' }).innerText()).replace(/\s+/g, ' ');
+  check(true, `header: backend connected, ${modelPill}`);
 
-  await waitOrDump('frames', () => Number(document.querySelector('#detail-frames')?.textContent) >= 3, null, 60_000);
-  const frames = Number(await page.textContent('#detail-frames'));
-  check(frames >= 3, `kept analysing: ${frames} frames, ${sent} requests sent`);
-  check(maxOpen === 1, `never more than one request in flight (max ${maxOpen})`);
-  console.log(`      last processing time: ${await page.textContent('#detail-time')}`);
-  console.log(`      evidence: ${(await page.$$eval('#detail-evidence li', (els) => els.map((e) => e.textContent))).join(' | ')}`);
-  await page.screenshot({ path: path.join(artifacts, 'live.png') });
+  const startCamera = page.getByRole('button', { name: 'Start Camera' });
+  check(await startCamera.isDisabled(), 'Start Camera is disabled until consent is given');
+  await page.getByLabel(/I understand and agree/).check();
+  await startCamera.click();
+  await page.locator('.pill', { hasText: 'Camera' }).filter({ hasText: 'on' }).waitFor({ timeout: 15_000 });
+  check(true, 'camera started after consent');
 
-  await page.click('#stop-button');
-  const sentAtStop = sent;
-  const tracksEnded = await page.evaluate(() =>
-    window.__streams.flatMap((s) => s.getTracks()).every((t) => t.readyState === 'ended'),
+  await page.getByRole('button', { name: 'Start Monitoring' }).click();
+  await page.waitForFunction(() => Number(document.querySelector('[data-testid="frames-analysed"]')?.textContent) >= 4, null, {
+    timeout: 60_000,
+  });
+  // Let every model settle, then measure a steady-state window with all models running.
+  await page.waitForTimeout(6_000);
+  const framesPerTask = () =>
+    page.$$eval('[data-testid="performance"] tbody tr', (rows) =>
+      Object.fromEntries(rows.map((r) => [r.dataset.task, Number(r.dataset.frames)])),
+    );
+  const framesBefore = await framesPerTask();
+  const windowStart = await page.evaluate(() => performance.now());
+  const frames = await page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        let count = 0;
+        const end = performance.now() + 5_000;
+        const tick = (t) => (t < end ? (count++, requestAnimationFrame(tick)) : resolve(count));
+        requestAnimationFrame(tick);
+      }),
   );
-  check(tracksEnded, 'Stop Camera ended every webcam track');
-  check((await page.textContent('#detection-status')) === 'Camera stopped', 'status shows "Camera stopped"');
-  await page.waitForTimeout(3000);
-  check(sent === sentAtStop, `no frames sent after Stop (${sent - sentAtStop})`);
-  check(consoleErrors.length === 0, `no browser console errors${consoleErrors.length ? `: ${consoleErrors.join(' | ')}` : ''}`);
+  const longTasks = await page.evaluate((from) => window.__longTasks.filter((t) => t.start >= from), windowStart);
+  const framesAfter = await framesPerTask();
+
+  const tile = (id) => text(`[data-testid="${id}"] .tile-value`);
+  const people = await tile('people-count');
+  const phone = await tile('phone-status');
+  const faces = await tile('face-count');
+  const head = await tile('head-direction');
+  const hands = await tile('hands');
+  const body = await tile('body');
+  const live = await tile('liveness');
+  const headphones = await tile('headphones');
+  const note = (id) => page.$$eval(`[data-testid="${id}"] .tile-note`, (els) => els[0]?.textContent ?? '');
+  const faceNote = await note('face-count');
+  const peopleNote = await note('people-count');
+  console.log(`      tiles: people ${people}${peopleNote ? ` (${peopleNote})` : ''} | phone ${phone} | faces ${faces}${faceNote ? ` (${faceNote})` : ''} | liveness ${live} | headphones ${headphones} | head ${head} | hands ${hands} | body ${body}`);
+  console.log(`      details: ${(await text('[data-testid="details"]')).split('\n').join(' | ')}`);
+  const perfRows = await page.$$eval('[data-testid="performance"] tbody tr', (rows) =>
+    rows.map((r) => Array.from(r.querySelectorAll('td'), (td) => td.textContent?.trim())),
+  );
+  for (const row of perfRows) console.log(`      perf: ${row.join(' | ')}`);
+
+  check(Number(people) === expectedPeople, `people visible = ${people} (expected ${expectedPeople})`);
+  check(phone.startsWith('detected') === expectPhone, `mobile phone: "${phone}"`);
+  if (headArg) check(head === HEAD_TEXT[headArg], `head: "${head}" (expected "${HEAD_TEXT[headArg]}")`);
+  if (process.env.E2E_EXPECT_FACE_NOTE) {
+    const current = await note('face-count');
+    check(current.includes(process.env.E2E_EXPECT_FACE_NOTE), `faces tile note: "${current}" (expected "${process.env.E2E_EXPECT_FACE_NOTE}")`);
+  }
+  if (handsArg) check(Number(hands) >= Number(handsArg), `hands visible = ${hands} (expected ≥ ${handsArg})`);
+  if (process.env.E2E_EXPECT_HEADPHONES) {
+    const expected = process.env.E2E_EXPECT_HEADPHONES === 'yes';
+    const detail = await text('[data-testid="headphone-details"]');
+    check(headphones.startsWith('detected') === expected, `headphones: "${headphones}" (expected ${expected ? 'detected' : 'none'}; ${detail})`);
+  }
+  // E2E_SAMPLE_PHONE=<seconds>: how often a phone is found over many YOLO frames (one snapshot
+  // says little when scores sit near the 0.3 threshold).
+  if (process.env.E2E_SAMPLE_PHONE) {
+    const seconds = Number(process.env.E2E_SAMPLE_PHONE);
+    const samples = await page.evaluate(async (ms) => {
+      const out = [];
+      const end = performance.now() + ms;
+      let last = null;
+      while (performance.now() < end) {
+        const frames = document.querySelector('[data-testid="frames-analysed"]')?.textContent;
+        if (frames !== last) {
+          last = frames;
+          out.push(document.querySelector('[data-testid="detections"]')?.textContent ?? '');
+        }
+        await new Promise((resolve) => setTimeout(resolve, 40));
+      }
+      return out;
+    }, seconds * 1000);
+    const best = samples.map((s) => Math.max(0, ...[...s.matchAll(/cell phone ([\d.]+)/g)].map((m) => Number(m[1]))));
+    const seen = best.filter((s) => s > 0);
+    const stat = (f) => (seen.length ? f(seen).toFixed(2) : '–');
+    console.log(
+      `      phone over ${samples.length} YOLO frames (${seconds} s): found in ${((100 * seen.length) / Math.max(1, samples.length)).toFixed(0)}%` +
+        `, score min ${stat((a) => Math.min(...a))} / mean ${stat((a) => a.reduce((x, y) => x + y, 0) / a.length)} / max ${stat((a) => Math.max(...a))}`,
+    );
+  }
+
+  // Every model kept running during the 5 s window, and none ran more often than its interval
+  // allows (runs start at least one interval apart: at most 5000/interval + 1 in the window).
+  const intervals = { yolo: 400, face: 150, hand: 200, pose: 400, headphones: 500 };
+  for (const [id, interval] of Object.entries(intervals).filter(([id]) => id in framesAfter)) {
+    const count = (framesAfter[id] ?? 0) - (framesBefore[id] ?? 0);
+    const max = Math.floor(5000 / interval) + 1;
+    check(count > 0 && count <= max, `${id}: ${count} frames in 5 s (${(count / 5).toFixed(1)}/s; interval ${interval} ms allows ≤ ${max})`);
+  }
+  const maxLongTask = longTasks.reduce((m, t) => Math.max(m, t.duration), 0);
+  console.log(`      main thread: ${frames} animation frames in 5 s (${(frames / 5).toFixed(0)} fps), ${longTasks.length} long tasks, longest ${maxLongTask.toFixed(0)} ms`);
+  check(maxLongTask < 200, `UI stays responsive with all models running (longest main-thread task ${maxLongTask.toFixed(0)} ms)`);
+
+  const drawn = await page.evaluate(() => {
+    const canvas = document.querySelector('canvas.overlay');
+    const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+    let painted = 0;
+    for (let i = 3; i < data.length; i += 4) if (data[i] > 0) painted++;
+    return { width: canvas.width, height: canvas.height, painted };
+  });
+  check(drawn.painted > 0 && drawn.width === 640, `overlay drawn on a ${drawn.width}x${drawn.height} canvas`);
+  await page.screenshot({ path: path.join(ARTIFACTS, 'monitoring.png'), fullPage: true });
+
+  if (process.env.E2E_EXPECT_LIVENESS) {
+    const expected = process.env.E2E_EXPECT_LIVENESS;
+    const started = Date.now();
+    await page
+      .waitForFunction((text) => document.querySelector('[data-testid="liveness"] .tile-value')?.textContent === text, expected, { timeout: 35_000 })
+      .catch(() => undefined);
+    const verdict = await tile('liveness');
+    const detail = await text('[data-testid="liveness-details"]');
+    check(verdict === expected, `liveness: "${verdict}" after ${((Date.now() - started) / 1000).toFixed(0)} s more (${detail})`);
+    await page.screenshot({ path: path.join(ARTIFACTS, 'monitoring-liveness.png'), fullPage: true });
+  }
+
+  await page.getByRole('button', { name: 'Pause Monitoring' }).click();
+  const pausedAt = Number(await text('[data-testid="frames-analysed"]'));
+  await page.waitForTimeout(2_000);
+  const afterPause = Number(await text('[data-testid="frames-analysed"]'));
+  check(afterPause - pausedAt <= 1, `pause stops analysis (${afterPause - pausedAt} frames after pause)`);
+
+  await page.getByRole('button', { name: 'Stop Camera' }).click();
+  const ended = await page.evaluate(() => window.__streams.flatMap((s) => s.getTracks()).every((t) => t.readyState === 'ended'));
+  check(ended, 'Stop Camera ended every webcam track');
+
+  const posts = requests.filter((r) => r.method !== 'GET');
+  const foreign = requests.filter((r) => !r.url.startsWith('http://localhost:5173/') && !r.url.startsWith('data:'));
+  check(posts.length === 0, `no uploads: ${posts.length} non-GET requests`);
+  check(foreign.length === 0, `no third-party requests${foreign.length ? `: ${foreign.map((r) => r.url).join(', ')}` : ''}`);
+  check(consoleErrors.length === 0, `no console errors${consoleErrors.length ? `: ${consoleErrors.join(' | ')}` : ''}`);
+} catch (error) {
+  failures.push(String(error));
+  console.error(error);
 } finally {
   await browser.close();
   await vite.close();
+  backend?.kill();
 }
 
 console.log(failures.length ? `\n${failures.length} check(s) failed` : '\nAll browser checks passed');
-console.log(`Screenshot: ${path.join(artifacts, 'live.png')}`);
+console.log(`Screenshot: ${path.join(ARTIFACTS, 'monitoring.png')}`);
 process.exit(failures.length ? 1 : 0);

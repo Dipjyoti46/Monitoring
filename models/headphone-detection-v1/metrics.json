@@ -1,0 +1,134 @@
+{
+  "model": "headphone-detection-v1",
+  "trainedAt": "2026-11-23T15:09:56+00:00",
+  "ultralytics": "8.4.216",
+  "torch": "2.15.0+cu132",
+  "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+  "imgsz": 416,
+  "dataset": {
+    "images: ok": 5363,
+    "skipped: rotated image": 141,
+    "test: headphone boxes": 155,
+    "test: negative-easy crops": 626,
+    "test: negative-hard crops": 1304,
+    "test: negative-same-image crops": 3,
+    "test: object crops": 107,
+    "test: positive crops": 27,
+    "test: worn-no-head-box crops": 4,
+    "train negative-easy images used": 700,
+    "train negative-hard images used": 2000,
+    "train: headphone boxes": 1180,
+    "train: negative-easy crops": 969,
+    "train: negative-hard crops": 2706,
+    "train: negative-same-image crops": 67,
+    "train: object crops": 602,
+    "train: positive crops": 350,
+    "train: worn-no-head-box crops": 93,
+    "val: headphone boxes": 113,
+    "val: negative-easy crops": 94,
+    "val: negative-hard crops": 326,
+    "val: negative-same-image crops": 9,
+    "val: object crops": 66,
+    "val: positive crops": 37,
+    "val: worn-no-head-box crops": 6
+  },
+  "testBoxes": {
+    "precision": 0.721,
+    "recall": 0.701,
+    "mAP50": 0.723,
+    "mAP50-95": 0.479
+  },
+  "testCrops": {
+    "negative-easy": {
+      "crops": 626,
+      "falseAlarmAt": {
+        "0.25": 0.061,
+        "0.35": 0.043,
+        "0.5": 0.024,
+        "0.65": 0.016
+      }
+    },
+    "negative-hard": {
+      "crops": 1304,
+      "falseAlarmAt": {
+        "0.25": 0.013,
+        "0.35": 0.009,
+        "0.5": 0.006,
+        "0.65": 0.002
+      }
+    },
+    "negative-same-image": {
+      "crops": 3,
+      "falseAlarmAt": {
+        "0.25": 0.0,
+        "0.35": 0.0,
+        "0.5": 0.0,
+        "0.65": 0.0
+      }
+    },
+    "object": {
+      "crops": 107,
+      "detectedAt": {
+        "0.25": 0.981,
+        "0.35": 0.972,
+        "0.5": 0.925,
+        "0.65": 0.794
+      }
+    },
+    "positive": {
+      "crops": 27,
+      "detectedAt": {
+        "0.25": 0.852,
+        "0.35": 0.778,
+        "0.5": 0.519,
+        "0.65": 0.296
+      }
+    },
+    "worn-no-head-box": {
+      "crops": 4,
+      "detectedAt": {
+        "0.25": 0.75,
+        "0.35": 0.75,
+        "0.5": 0.5,
+        "0.65": 0.5
+      }
+    }
+  },
+  "ownPhotos": {
+    "headphones-on-ears": {
+      "wearing": true,
+      "score": 0.816,
+      "onnxScore": 0.836
+    },
+    "headphones-around-neck": {
+      "wearing": true,
+      "score": 0.812,
+      "onnxScore": 0.867
+    },
+    "wired-earphones-frontal": {
+      "wearing": true,
+      "score": 0.0,
+      "onnxScore": 0.0
+    },
+    "wired-earphones-side": {
+      "wearing": true,
+      "score": 0.0,
+      "onnxScore": 0.015
+    },
+    "no-accessory": {
+      "wearing": false,
+      "score": 0.0,
+      "onnxScore": 0.001
+    },
+    "phone-in-hand-webcam": {
+      "wearing": false,
+      "score": 0.0,
+      "onnxScore": 0.0
+    },
+    "phone-in-hand-desk": {
+      "wearing": false,
+      "score": 0.0,
+      "onnxScore": 0.004
+    }
+  }
+}
