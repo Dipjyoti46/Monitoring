@@ -1,0 +1,81 @@
+{
+  "model": "headphone-detection-v1v5",
+  "fusedAt": "2026-11-27T10:29:50+00:00",
+  "parts": [
+    "headphone-detection-v1\\yolo26n-headphones-416-fp32.onnx",
+    "headphone-detection-v5\\yolo26n-headphones-640-fp32.onnx"
+  ],
+  "check": {
+    "testImages": 2488,
+    "sameDecision": 0.9976,
+    "maxScoreDifference": 0.286,
+    "medianScoreDifference": 0.0,
+    "perKind": {
+      "lvis-earphone": {
+        "images": 246,
+        "pair": 0.467,
+        "fused": 0.459
+      },
+      "negative-easy": {
+        "images": 626,
+        "pair": 0.073,
+        "fused": 0.073
+      },
+      "negative-hard": {
+        "images": 1304,
+        "pair": 0.021,
+        "fused": 0.021
+      },
+      "negative-lvis-earring": {
+        "images": 1,
+        "pair": 0.0,
+        "fused": 0.0
+      },
+      "negative-lvis-other": {
+        "images": 60,
+        "pair": 0.233,
+        "fused": 0.217
+      },
+      "negative-same-image": {
+        "images": 3,
+        "pair": 0.0,
+        "fused": 0.0
+      },
+      "object": {
+        "images": 107,
+        "pair": 0.963,
+        "fused": 0.972
+      },
+      "positive": {
+        "images": 27,
+        "pair": 0.852,
+        "fused": 0.852
+      },
+      "rf-earbud-objects": {
+        "images": 8,
+        "pair": 0.625,
+        "fused": 0.625
+      },
+      "rf-earphones": {
+        "images": 9,
+        "pair": 0.667,
+        "fused": 0.667
+      },
+      "rf-headphones": {
+        "images": 82,
+        "pair": 0.939,
+        "fused": 0.939
+      },
+      "rf-mixed": {
+        "images": 11,
+        "pair": 0.636,
+        "fused": 0.636
+      },
+      "worn-no-head-box": {
+        "images": 4,
+        "pair": 0.75,
+        "fused": 0.75
+      }
+    }
+  }
+}

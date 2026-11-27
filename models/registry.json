@@ -217,7 +217,7 @@
     },
     {
       "id": "headphone-detection-v1",
-      "status": "experimental: trained on public data only (finds over-ear headphones, misses most earbuds and wired earphones). Used by the app (optional module, head crop), together with v3 by default",
+      "status": "experimental: trained on public data only (finds over-ear headphones, misses most earbuds and wired earphones). Used by the app inside headphone-detection-v1v3 (the default, fused with v3); also selectable on its own or as v1 + v3",
       "description": "YOLO26n fine-tuned on Open Images head crops: headphones, headsets and earphones worn on or around the head (one class).",
       "architecture": "yolo26n",
       "source": "models/scripts/train_headphones.py on datasets/headphones-public-v1 (Open Images V7, see headphone-detection-v1/MODEL_CARD.md)",
@@ -238,6 +238,59 @@
           "precision": "fp32",
           "bytes": 9766532,
           "sha256": "5c7874d8cc5967da63ed9289d0530d5a091a21dc31657289e7b7a069b457a157"
+        }
+      ]
+    },
+    {
+      "id": "headphone-detection-v1v3",
+      "status": "experimental: v1 and v3 fused into one ONNX model (no retraining); does what v1 + v3 together do. The app's default headphone model",
+      "description": "headphone-detection-v1 (over-ear) and headphone-detection-v3 (earbuds) in one graph: v3 on the 640 crop, v1 on it resized to 416, boxes concatenated (one class: headphones).",
+      "architecture": "2 x yolo26n (fused graph)",
+      "source": "models/scripts/fuse_headphone_models.py (see headphone-detection-v1v3/MODEL_CARD.md)",
+      "licence": "as headphone-detection-v1 and -v3",
+      "exportedWith": "onnx 1.23.2, opset 17",
+      "exportedAt": "2026-11-26T12:29:01+00:00",
+      "outputFormat": "yolo26-end2end",
+      "input": "square crop around the head (head, ears, neck), letterboxed",
+      "classes": [
+        "headphones"
+      ],
+      "defaultVariant": "640-fp32",
+      "variants": [
+        {
+          "id": "640-fp32",
+          "file": "headphone-detection-v1v3/yolo26n-headphones-v1v3-640-fp32.onnx",
+          "inputSize": 640,
+          "precision": "fp32",
+          "bytes": 19644774,
+          "sha256": "96973f3572f96c7b3a0c9f9985cd506f8a7970666045db601b8d40aca6c932f8"
+        }
+      ]
+    },
+    {
+      "id": "headphone-detection-v1v5",
+      "status": "experimental: v1 and v5 fused into one ONNX model (no retraining); does what v1 + v5 together do: v1's steady over-ear detection, v5's earbuds (two classes)",
+      "description": "headphone-detection-v1 (over-ear headphones) and headphone-detection-v5 (headphones and earbuds, two classes) in one graph: v5 on the 640 crop, v1 on it resized to 416, boxes concatenated (v1's boxes as class 0, headphones).",
+      "architecture": "2 x yolo26n (fused graph)",
+      "source": "models/scripts/fuse_headphone_models.py --second v5 (see headphone-detection-v1v5/MODEL_CARD.md)",
+      "licence": "as headphone-detection-v1 and -v5",
+      "exportedWith": "onnx 1.23.2, opset 17",
+      "exportedAt": "2026-11-27T10:29:50+00:00",
+      "outputFormat": "yolo26-end2end",
+      "input": "square crop around the head (head, ears, neck), letterboxed",
+      "classes": [
+        "headphones",
+        "earbuds"
+      ],
+      "defaultVariant": "640-fp32",
+      "variants": [
+        {
+          "id": "640-fp32",
+          "file": "headphone-detection-v1v5/yolo26n-headphones-v1v5-640-fp32.onnx",
+          "inputSize": 640,
+          "precision": "fp32",
+          "bytes": 19646265,
+          "sha256": "8bf964e3b1477edb5c2818b63dcdb3b1689b42ff89f992341b5d320c9ce96803"
         }
       ]
     },
@@ -269,7 +322,7 @@
     },
     {
       "id": "headphone-detection-v3",
-      "status": "experimental: trained on public data only (Open Images + Roboflow Universe + LVIS); input 640 for small earbuds. Used by the app together with v1 by default (head crop)",
+      "status": "experimental: trained on public data only (Open Images + Roboflow Universe + LVIS); input 640 for small earbuds. Used by the app inside headphone-detection-v1v3 (the default, fused with v1; head crop)",
       "description": "YOLO26n fine-tuned from headphone-detection-v2 at input 640 on v2's data plus LVIS v1 earphone/headset photos and verified earphone-free earring photos: headphones, headsets, wired earphones and earbuds (one class).",
       "architecture": "yolo26n",
       "source": "models/scripts/train_headphones.py on datasets/headphones-public-v3 (see headphone-detection-v3/MODEL_CARD.md)",
@@ -290,6 +343,59 @@
           "precision": "fp32",
           "bytes": 9863630,
           "sha256": "1def4383934cedcb40e98f79408a343f4b76144459bcf9d86c13f18be284a57a"
+        }
+      ]
+    },
+    {
+      "id": "headphone-detection-v4",
+      "status": "experimental: one model for headphones and earbuds, replacing v1 + v3 together (v3's data, v1/v3 teacher boxes on labelled images, worn-headphone crops oversampled); input 640. Optional in the app; on a live webcam it missed what v1 + v3 found, so the default is v1 + v3 (fused as headphone-detection-v1v3)",
+      "description": "YOLO26n fine-tuned from headphone-detection-v3 at input 640 on v3's data, with boxes from v1 and v3 added where labels were missing (both box styles: whole headset and per ear cup), and worn-headphone head crops shown twice: headphones, headsets, wired earphones and earbuds (one class).",
+      "architecture": "yolo26n",
+      "source": "models/scripts/train_headphones.py on datasets/headphones-public-v4 (see headphone-detection-v4/MODEL_CARD.md)",
+      "licence": "AGPL-3.0 (Ultralytics). Training images: Open Images (annotations CC BY 4.0, images CC BY 2.0 as listed); Roboflow Universe datasets (CC BY 4.0); LVIS annotations (CC BY 4.0) on COCO images (Flickr licences). See datasets/headphones-public-v3/ATTRIBUTION-*.csv.",
+      "exportedWith": "ultralytics 8.4.216, opset 17",
+      "exportedAt": "2026-11-26T10:47:30+00:00",
+      "outputFormat": "yolo26-end2end",
+      "input": "square crop around the head (head, ears, neck), letterboxed",
+      "classes": [
+        "headphones"
+      ],
+      "defaultVariant": "640-fp32",
+      "variants": [
+        {
+          "id": "640-fp32",
+          "file": "headphone-detection-v4/yolo26n-headphones-640-fp32.onnx",
+          "inputSize": 640,
+          "precision": "fp32",
+          "bytes": 9863630,
+          "sha256": "885e24775157abd5145817698bd9c884ff3e3611817ccfa3b9c0685b2da14c23"
+        }
+      ]
+    },
+    {
+      "id": "headphone-detection-v5",
+      "status": "experimental: two classes (headphones, earbuds) from all earbud and headphone datasets under one label scheme (CLIP-checked), with webcam-quality copies and ear close-ups; input 640",
+      "description": "YOLO26n fine-tuned from headphone-detection-v3 at input 640 on every Open Images, LVIS and Roboflow earbud/headphone set, re-labelled into two classes: headphones (over-ear, on-ear, headsets) and earbuds (wired and wireless, in the ear). Adds webcam-quality copies and ear close-ups for the ear check.",
+      "architecture": "yolo26n",
+      "source": "models/scripts/train_headphones.py on datasets/headphones-public-v5 (see headphone-detection-v5/MODEL_CARD.md)",
+      "licence": "AGPL-3.0 (Ultralytics). Training images: Open Images (annotations CC BY 4.0, images CC BY 2.0 as listed); Roboflow Universe datasets (CC BY 4.0); LVIS annotations (CC BY 4.0) on COCO images (Flickr licences). See datasets/headphones-public-v3/ATTRIBUTION-*.csv.",
+      "exportedWith": "ultralytics 8.4.216, opset 17",
+      "exportedAt": "2026-11-27T09:30:05+00:00",
+      "outputFormat": "yolo26-end2end",
+      "input": "square crop around the head (head, ears, neck), letterboxed",
+      "classes": [
+        "headphones",
+        "earbuds"
+      ],
+      "defaultVariant": "640-fp32",
+      "variants": [
+        {
+          "id": "640-fp32",
+          "file": "headphone-detection-v5/yolo26n-headphones-640-fp32.onnx",
+          "inputSize": 640,
+          "precision": "fp32",
+          "bytes": 9865096,
+          "sha256": "db53a60260a645646a2a51c6f29a70183b53c23f3434caa45d8221b7d03dc31f"
         }
       ]
     }

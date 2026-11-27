@@ -45,6 +45,10 @@ try {
   const requests = [];
   page.on('request', (r) => requests.push({ method: r.method(), url: r.url() }));
   await page.addInitScript(() => localStorage.setItem('proctoring.earCheckOnStart', 'yes'));
+  // E2E_HEADPHONE_MODELS=v1v5|v1v3|… picks the headphone model(s), as in run-e2e.mjs.
+  if (process.env.E2E_HEADPHONE_MODELS) {
+    await page.addInitScript((m) => localStorage.setItem('proctoring.headphoneModels', m), process.env.E2E_HEADPHONE_MODELS);
+  }
 
   await page.goto('http://localhost:5173/');
   await page.locator('.pill', { hasText: 'AI model' }).filter({ hasText: /(\d)\/\1 ready/ }).waitFor({ timeout: 120_000 });

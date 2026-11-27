@@ -150,6 +150,8 @@ export interface EarCapture {
    * ear, both the ear close-up and the head crop of the same frame are checked.
    */
   score: number | null;
+  /** What was found ("headphones" or "earbuds"), from models that tell them apart. */
+  label?: string;
   /** Which view gave the score. */
   foundIn: 'ear' | 'head' | null;
   /** The analysed ROI (frame pixels) and the boxes found in it (relative to the ROI). */

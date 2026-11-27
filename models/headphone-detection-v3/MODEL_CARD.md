@@ -2,8 +2,8 @@
 
 **Status: experimental. Trained on public data only.** v3 is the third headphone model and the
 **best one for earbuds and wired earphones**. It uses the same class and output as v1 and v2, at
-input size **640** instead of 416. In the app it runs together with v1 by default ("v1 + v3
-together"): v1 still finds some over-ear headphones that v3 misses.
+input size **640** instead of 416. It was the app's default together with v1 until
+`headphone-detection-v4` (one model combining both) replaced the pair; it remains selectable.
 
 ## What it does
 

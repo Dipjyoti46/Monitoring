@@ -1,7 +1,6 @@
 import { analyseScene, sceneBoxes, type PersonKind } from '../ai/analysis/face-presence';
 import type { EarCheckVerdict } from '../ai/analysis/ear-check';
 import type { HeadphoneCheck } from '../ai/analysis/headphones';
-import { HEADPHONE_DETECTION } from '../config/monitoring-config';
 import type { LivenessState, LivenessStatus } from '../ai/analysis/liveness';
 import { summarizeHands } from '../ai/mediapipe/summaries';
 import type { MonitoringState, Snapshot, TaskId, TaskStats } from '../hooks/useMonitoring';
@@ -28,12 +27,12 @@ const TASK_NAMES: Record<TaskId, string> = {
 function describeHeadphones(check: HeadphoneCheck | undefined): { value: string; note?: string; found: boolean } {
   if (!check) return { value: '–', found: false };
   if (check.status === 'checked' && check.best !== null) {
-    return { value: `detected (${check.best.toFixed(2)})`, note: 'experimental model', found: true };
+    return { value: `${check.kind ?? 'detected'} (${check.best.toFixed(2)})`, note: 'experimental model', found: true };
   }
   if (check.recent) {
     // Found by a check less than a second ago; this check missed it.
     const ago = `${(check.recent.msAgo / 1000).toFixed(1)} s ago`;
-    return { value: `detected (${check.recent.score.toFixed(2)})`, note: `seen ${ago}`, found: true };
+    return { value: `${check.recent.kind ?? 'detected'} (${check.recent.score.toFixed(2)})`, note: `seen ${ago}`, found: true };
   }
   if (check.status === 'no-face') return { value: 'not checked', note: 'no face to check', found: false };
   return { value: 'none found', note: 'experimental: small earbuds can still be missed', found: false };
@@ -229,7 +228,7 @@ export function MonitoringPanel({
             ? `head area ${headphoneCheck.region.width}×${headphoneCheck.region.height} px checked: ${
                 headphoneCheck.detections.length > 0
                   ? headphoneCheck.detections.map((d) => d.score.toFixed(2)).join(', ')
-                  : `nothing above ${HEADPHONE_DETECTION.decode.minScore}`
+                  : 'nothing above the threshold'
               }`
             : headphoneCheck?.status === 'no-face'
               ? 'no face, so no head area to check'

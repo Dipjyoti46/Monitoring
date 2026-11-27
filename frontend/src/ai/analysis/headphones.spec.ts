@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import type { DetectionResult } from '../yolo/types';
 import { offsetDetections } from '../yolo/yolo-detector';
-import { HeadphoneHold, headCropRegion, headphoneCheck, mergeResults, type HeadphoneCheck } from './headphones';
+import {
+  HeadphoneHold,
+  headCropRegion,
+  headphoneCheck,
+  mergeResults,
+  tellsDevicesApart,
+  untypedAsDevice,
+  type HeadphoneCheck,
+} from './headphones';
 
 const FRAME = { width: 640, height: 480 };
 const face = (x1: number, y1: number, x2: number, y2: number) => ({
@@ -54,6 +62,33 @@ describe('headphoneCheck', () => {
     expect(headphoneCheck(result([0.84, 0.4]))).toMatchObject({ status: 'checked', best: 0.84 });
     expect(headphoneCheck(result([]))).toMatchObject({ status: 'checked', best: null, detections: [] });
   });
+
+  it('names the device only for models that tell headphones from earbuds', () => {
+    const earbuds: DetectionResult = {
+      ...result([]),
+      detections: [{ classId: 1, label: 'earbuds', score: 0.52, box: { x: 10, y: 10, width: 5, height: 5 } }],
+    };
+    expect(headphoneCheck(earbuds, true)).toMatchObject({ best: 0.52, kind: 'earbuds' });
+    expect(headphoneCheck(result([0.6]))).not.toHaveProperty('kind');
+    expect(headphoneCheck(result([]), true)).not.toHaveProperty('kind');
+  });
+
+  it('knows which models tell devices apart', () => {
+    const model = (classes: string[]) => ({ options: { model: { classes } } });
+    expect(tellsDevicesApart([model(['headphones'])])).toBe(false);
+    expect(tellsDevicesApart([model(['headphones']), model(['headphones', 'earbuds'])])).toBe(true);
+  });
+
+  it('shows a one-class model next to v5 as "device", not "headphones"', () => {
+    const model = (classes: string[]) => ({ options: { model: { classes } } });
+    const v5 = { ...result([0.4]), detections: [{ ...result([0.4]).detections[0], classId: 1, label: 'earbuds' }] };
+    const v3 = result([0.6]);
+    const merged = mergeResults(untypedAsDevice([v5, v3], [model(['headphones', 'earbuds']), model(['headphones'])]));
+    expect(merged.detections[0].label).toBe('device');
+    expect(headphoneCheck(merged, true)).not.toHaveProperty('kind');
+    // Only one-class models: labels untouched.
+    expect(untypedAsDevice([v3], [model(['headphones'])])[0].detections[0].label).toBe('headphones');
+  });
 });
 
 describe('mergeResults', () => {
@@ -99,6 +134,12 @@ describe('HeadphoneHold', () => {
     hold.update(checked(0.4), 0);
     hold.update(checked(0.7), 1_000);
     expect(hold.update(checked(null), 2_000).recent).toEqual({ score: 0.7, msAgo: 1_000 });
+  });
+
+  it('keeps what kind of device was seen', () => {
+    const hold = new HeadphoneHold(1_200);
+    hold.update({ ...checked(0.5), kind: 'earbuds' } as HeadphoneCheck, 0);
+    expect(hold.update(checked(null), 500).recent).toEqual({ score: 0.5, msAgo: 500, kind: 'earbuds' });
   });
 });
 

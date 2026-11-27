@@ -1,6 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { sceneBoxes } from '../ai/analysis/face-presence';
-import { HeadphoneHold, headCropRegion, headphoneCheck, mergeResults, type HeadphoneCheck } from '../ai/analysis/headphones';
+import {
+  HeadphoneHold,
+  headCropRegion,
+  headphoneCheck,
+  mergeResults,
+  tellsDevicesApart,
+  untypedAsDevice,
+  type HeadphoneCheck,
+} from '../ai/analysis/headphones';
 import { EvidenceRecorder } from '../ai/evidence/evidence-recorder';
 import type { LandmarkerKind, MediaPipeDelegate, NormalizedBox } from '../ai/mediapipe/landmark-types';
 import { FaceTracker, summarizePose } from '../ai/mediapipe/summaries';
@@ -102,13 +110,20 @@ export function MonitorPage() {
   const [modelA, modelB] = HEADPHONE_CHOICES.find((c) => c.id === headphoneChoice)!.models as ReadonlyArray<{
     id: string;
     variant: string;
+    classMinScores?: Readonly<Record<string, number>>;
   }>;
   const headphoneModelA = modelA.id;
   const headphoneModelB = modelB?.id;
   // Each model at the input size it was trained at (v1/v2 416, v3 640).
-  const headphoneSettings = (model: { id: string; variant: string } | undefined) =>
+  const headphoneSettings = (model: (typeof modelA) | undefined) =>
     modules.headphones && model
-      ? { modelId: model.id, variantId: model.variant, executionProvider, decode: HEADPHONE_DETECTION.decode }
+      ? {
+          modelId: model.id,
+          variantId: model.variant,
+          executionProvider,
+          // A model's own per-class thresholds (v5 alone: earbuds from 0.2).
+          decode: { ...HEADPHONE_DETECTION.decode, classMinScores: model.classMinScores },
+        }
       : null;
   const headphonesA = useYoloDetector(
     useMemo(() => headphoneSettings(modelA), [modules.headphones, modelA, executionProvider]),
@@ -194,6 +209,7 @@ export function MonitorPage() {
         : [];
     if (headphoneDetectors.length > 0) {
       const hold = new HeadphoneHold(HEADPHONE_DETECTION.holdMs);
+      const typed = tellsDevicesApart(headphoneDetectors);
       let last: HeadphoneCheck = { status: 'no-face' };
       list.push({
         id: 'headphones',
@@ -213,8 +229,9 @@ export function MonitorPage() {
           }
           // Every chosen model on the same crop, in parallel (separate workers); found by any = found.
           const results = await Promise.all(headphoneDetectors.map((d) => d.detect(video, region)));
-          const result = results.length > 1 ? mergeResults(results) : results[0];
-          last = hold.update(headphoneCheck(result), performance.now());
+          // Always merged: also removes duplicate boxes within one result (the fused v1 + v3 model).
+          const result = mergeResults(untypedAsDevice(results, headphoneDetectors));
+          last = hold.update(headphoneCheck(result, typed), performance.now());
           return { value: last, inferenceMs: result.timings.inferenceMs };
         },
       });

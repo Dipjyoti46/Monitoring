@@ -78,30 +78,56 @@ Key decisions:
 
 ## Headphone check (experimental)
 
-Custom models check the candidate's head. Each runs in **its own worker** (the same YOLO worker
-code), at the input size it was trained at. None looks at the whole frame.
-- `headphone-detection-v1` (416): over-ear headphones
-  ([model card](../models/headphone-detection-v1/MODEL_CARD.md)).
-- `headphone-detection-v2` (416): adds wired earphones and earbuds
-  ([model card](../models/headphone-detection-v2/MODEL_CARD.md)).
-- `headphone-detection-v3` (640): **the best for earbuds**; adds LVIS real-world earphone photos
-  ([model card](../models/headphone-detection-v3/MODEL_CARD.md)).
+A custom model checks the candidate's head in **its own worker** (the same YOLO worker code), at
+the input size it was trained at. It never looks at the whole frame. The default is
+**`headphone-detection-v1v3`**: v1 (over-ear, trained at 416) and v3 (earbuds, 640) **fused into
+one ONNX model** ([model card](../models/headphone-detection-v1v3/MODEL_CARD.md),
+`models/scripts/fuse_headphone_models.py`). The 640 crop goes to v3 as it is and, resized to 416
+inside the graph, to v1. Both box lists come out of one call, and a device counts if either part
+finds it. Nothing was retrained, so it makes the same decision as running v1 and v3 separately on
+99.8% of 2,488 held-out test crops. It runs in one worker instead of two.
 
-By default **v1 and v3 run on the same crop, in parallel**, and headphones count when either finds
-them (`mergeResults`; overlapping boxes are kept once). Other combinations are in Detection
-settings. Measured in the app's pipeline (browser test, face-based crop, threshold 0.35):
+**`headphone-detection-v5`** has two classes, headphones and earbuds, so the app can name the
+device ("earbuds (0.74)").
+- **"v1 + v5 in one model"** (`headphone-detection-v1v5`, fused like v1v3; earbuds count from
+  0.2) is the recommended option to try.
+- On the held-out test against v1 + v3, it finds more: worn headphones 93% vs 85%, real-world
+  earbuds 61% vs 57%, and at webcam quality 85% vs 78% and 51% vs 46%.
+- It has a few more false alarms on heads: 11% / 3% vs 7% / 3%.
+- In the app it found everything v1 + v3 found.
+- It becomes the default once confirmed on a live webcam
+  ([model card](../models/headphone-detection-v1v5/MODEL_CARD.md)).
 
-| Scene | v1 | v2 | v3 | **v1 + v3** (default) |
-| --- | --- | --- | --- | --- |
-| Over-ear headphones on the ears | ✅ 0.60 | ❌ | ❌ | ✅ 0.60 |
-| Over-ear headphones around the neck | ✅ 0.87 | ✅ 0.69 | ✅ 0.81 | ✅ 0.87 |
-| Wired earbuds, 4 frontal test photos | 0 of 4 | 3 of 4 (0.46–0.67) | 3 of 4 (0.50–0.77) | 3 of 4 (0.50–0.77) |
-| Wired earphones, street photo with a crowd | ❌ | ❌ | ❌ | ❌ |
-| No headphones; phone in hand | no false alarm | no false alarm | no false alarm | no false alarm |
+`headphone-detection-v4` (one model combining both;
+[model card](../models/headphone-detection-v4/MODEL_CARD.md)) did as well on the test photos, but
+**on a live webcam it missed what the pair found**, so it is optional, and the pair was fused
+into one model instead.
+
+The earlier models can be chosen in Detection settings:
+- v1 (416), over-ear;
+- v2 (416);
+- v3 (640), earbuds;
+- or two together as separate models (v1 + v3, v1 + v2), both on the same crop in parallel,
+  found if either finds it (`mergeResults`).
+
+Measured in the app's pipeline (browser test, face-based crop, threshold 0.35):
+
+| Scene | v1 | v3 | v1 + v3 (two models) | **v1v3** (default, fused) | v4 |
+| --- | --- | --- | --- | --- | --- |
+| Over-ear headphones on the ears | ✅ 0.60 | ❌ | ✅ 0.60 | ✅ 0.64 | ✅ **0.77** |
+| Over-ear headphones around the neck | ✅ 0.87 | ✅ 0.81 | ✅ 0.87 | ✅ 0.87 | ✅ 0.87 |
+| Wired earbuds, 4 frontal test photos | 0 of 4 | 3 of 4 (0.50–0.77) | 3 of 4 (0.50–0.77) | 3 of 4 (0.50–0.77) | 3 of 4 (0.67–0.74) |
+| Wired earphones, street photo with a crowd | ❌ | ❌ | ❌ | ❌ | ❌ |
+| No headphones; phone in hand | no false alarm | no false alarm | no false alarm | no false alarm | no false alarm |
 
 The earbud photos come from the held-out test split, so no model was trained on them. On the much
-larger held-out set of 246 real-world earphone photos (LVIS), v3 finds 52%, v2 30% and v1 19%. The
-two models together check in 41 ms median on the GPU.
+larger held-out set:
+- **Real-world earphone photos (LVIS, 246):** v4 finds **58%**, v1 + v3 together 57%, v3 52% and
+  v1 19%.
+- **Earphone-free photos (LVIS, 60):** v4 raises false alarms on **12%**, against 27% for the pair.
+
+Time per check on the GPU: v1v3 55–66 ms, because both networks run one after the other in one
+worker; the pair 46 ms in two parallel workers; v4 34–56 ms. Checks run every 500 ms.
 
 1. The face task stores the candidate's face box (MediaPipe, the primary face).
 2. Every 500 ms the headphone task turns that face into a **square crop around the head**
@@ -109,7 +135,7 @@ two models together check in 41 ms median on the GPU.
    head size and centred a quarter-head lower, so the ears and neck are inside. This is exactly
    how the training crops were framed, and the crop is moved inside the frame, never padded.
 3. `YoloDetector.detect(video, region)` makes the browser cut and scale only that region
-   (`createImageBitmap` with a source rectangle). The worker letterboxes it to 416×416, and the
+   (`createImageBitmap` with a source rectangle). The worker letterboxes it to the model's input size (640×640 for v1v3), and the
    boxes come back in whole-frame pixels.
 4. Results at score ≥ 0.35: "detected (score)" or "none found". With no face from the last
    second, the result is "not checked". Nothing is guessed.
@@ -124,7 +150,7 @@ Limits:
 - Even together, the two models **miss some earbuds and thin wired earphones** (1 of 4 test
   photos, and the street photo), and both were trained on stock photos, not webcams. So "none
   found" means none *found*, never none *worn*.
-- Your own webcam recordings (`headphone-detection-v3`) are the real fix. A 1280×720 camera would
+- Your own webcam recordings (`headphone-detection-v5`) are the real fix. A 1280×720 camera would
   also give the head crop twice the detail.
 - It needs the Face module and checks only the primary face (the candidate).
 - Like every module here, it reports an observation for a reviewer, not a verdict.
@@ -144,7 +170,7 @@ a frontal view.
    right, 454 left) is pushed away from the nose tip by 0.2 of their distance and down by 0.05
    face heights, and the square is 1.0 face height across. A tighter 0.75 cut headphone cups in
    half, and the models (trained on head crops) then missed them.
-3. **Both views:** for each ear, 3 frames are analysed by both headphone models, in the ear
+3. **Both views:** for each ear, 3 frames are analysed by the headphone model, in the ear
    close-up **and** in the head crop of the same frame. The best score counts. When only the head
    view finds something (for example, headphones around the neck), the result says so: "device
    seen near the head, not in this close-up".

@@ -72,11 +72,11 @@ Open http://localhost:5173, read and accept the consent notice, **Start Camera**
 | MediaPipe Face Landmarker | Faces (count), face contours, head direction: forward / turned left / turned right / looking down / up, with angles; liveness (blink / facial movement) | 150 ms |
 | MediaPipe Hand Landmarker | Hands (count, left/right, near the face), hand skeletons | 200 ms |
 | MediaPipe Pose Landmarker (lite) | Upper body in frame, shoulder line, facing away | 400 ms |
-| Headphone models v1 + v3 (custom YOLO26n, **experimental**) | Headphones, earphones and earbuds on or around the candidate's head, checked in a crop around the face by both models together (v1: over-ear; v3: earbuds, trained with LVIS real-world photos). **Still misses some earbuds and thin wired earphones** | 500 ms |
+| Headphone model v1v3 (custom YOLO26n, **experimental**) | Headphones, earphones and earbuds on or around the candidate's head, checked in a crop around the face by **one model**: v1 (over-ear) and v3 (earbuds) fused into one file, finding what both find. v1 + v3 as two models, v4 and the older models are optional. **New: v5** has two classes, headphones and earbuds; "v1 + v5 in one model" names the device ("earbuds (0.74)") and finds more on the test set (see `models/headphone-detection-v1v5/MODEL_CARD.md`). **Still misses some earbuds and thin wired earphones** | 500 ms |
 
 **Ear check:** when monitoring starts (and with the **Check ears** button), a pop-up asks the
 candidate to look at the camera, then turn the head right and left.
-- **Analysis:** for each side, MediaPipe locates the ear, and both headphone models check a
+- **Analysis:** for each side, MediaPipe locates the ear, and the headphone model checks a
   close-up of it and the head crop.
 - **Result:** green ("No earbuds or headphones seen"), red ("detected", with the ear close-ups and
   scores) or amber ("incomplete").

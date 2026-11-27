@@ -49,12 +49,19 @@ export function headCropRegion(face: NormalizedBox, frame: FrameSize): BoundingB
 
 export type HeadphoneCheck = (
   /** The head crop was analysed. Detections are in frame pixels, highest score first. */
-  | { status: 'checked'; region: BoundingBox; detections: Detection[]; best: number | null }
+  | {
+      status: 'checked';
+      region: BoundingBox;
+      detections: Detection[];
+      best: number | null;
+      /** What the best detection is ("headphones" or "earbuds"), from models that tell them apart. */
+      kind?: string;
+    }
   /** No candidate face to crop around (no face, face module off, or a stale face). */
   | { status: 'no-face' }
 ) & {
   /** When this check found nothing: the last detection, if it was at most `holdMs` ago. */
-  recent?: { score: number; msAgo: number };
+  recent?: { score: number; msAgo: number; kind?: string };
 };
 
 /**
@@ -62,17 +69,17 @@ export type HeadphoneCheck = (
  * a score just under the threshold) does not make headphones flicker on and off.
  */
 export class HeadphoneHold {
-  private last: { at: number; score: number } | null = null;
+  private last: { at: number; score: number; kind?: string } | null = null;
 
   constructor(private readonly holdMs: number) {}
 
   update(check: HeadphoneCheck, now: number): HeadphoneCheck {
     if (check.status === 'checked' && check.best !== null) {
-      this.last = { at: now, score: check.best };
+      this.last = { at: now, score: check.best, kind: check.kind };
       return check;
     }
     if (this.last && now - this.last.at <= this.holdMs) {
-      return { ...check, recent: { score: this.last.score, msAgo: now - this.last.at } };
+      return { ...check, recent: { score: this.last.score, msAgo: now - this.last.at, kind: this.last.kind } };
     }
     return check;
   }
@@ -95,12 +102,38 @@ export function mergeResults(results: DetectionResult[]): DetectionResult {
   };
 }
 
-export function headphoneCheck(result: DetectionResult): HeadphoneCheck {
+/**
+ * `typed`: the model tells headphones from earbuds (headphone-detection-v5), so the best detection's
+ * label names the device. Older models have one class, "headphones", meaning any device.
+ */
+export function headphoneCheck(result: DetectionResult, typed = false): HeadphoneCheck {
   if (!result.region) throw new Error('The headphone check needs the analysed head region');
+  const best = result.detections[0];
   return {
     status: 'checked',
     region: result.region,
     detections: result.detections,
-    best: result.detections[0]?.score ?? null,
+    best: best?.score ?? null,
+    ...(typed && best && best.label !== 'device' ? { kind: best.label } : {}),
   };
+}
+
+type ModelInfo = { options: { model: { classes: string[] } } };
+
+/**
+ * Next to a model that tells headphones from earbuds (v5 + v3), a one-class model's "headphones"
+ * means any device: its detections are relabelled "device", so they are not shown as headphones.
+ */
+export function untypedAsDevice(results: DetectionResult[], detectors: ReadonlyArray<ModelInfo>): DetectionResult[] {
+  if (!tellsDevicesApart(detectors)) return results;
+  return results.map((r, i) =>
+    detectors[i].options.model.classes.length > 1
+      ? r
+      : { ...r, detections: r.detections.map((d) => ({ ...d, label: 'device' })) },
+  );
+}
+
+/** Whether any of these models has more than one class (headphones vs earbuds). */
+export function tellsDevicesApart(detectors: ReadonlyArray<ModelInfo>): boolean {
+  return detectors.some((d) => d.options.model.classes.length > 1);
 }

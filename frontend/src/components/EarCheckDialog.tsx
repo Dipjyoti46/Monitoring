@@ -9,7 +9,7 @@ import {
   type EarCheckStep,
   type EarCheckSummary,
 } from '../ai/analysis/ear-check';
-import { headCropRegion, mergeResults } from '../ai/analysis/headphones';
+import { headCropRegion, mergeResults, tellsDevicesApart, untypedAsDevice } from '../ai/analysis/headphones';
 import type { EvidenceFrame, EvidenceRecorder } from '../ai/evidence/evidence-recorder';
 import type { NormalizedBox } from '../ai/mediapipe/landmark-types';
 import type { YoloDetector } from '../ai/yolo/yolo-detector';
@@ -138,7 +138,7 @@ export function EarCheckDialog({
           // close-up and the head crop of the same frame (the models were trained on head crops).
           const analyse = async (r: typeof region) => {
             const results = await Promise.all(detectors.map((d) => d.detect(bitmap, r)));
-            return results.length > 1 ? mergeResults(results) : results[0];
+            return mergeResults(untypedAsDevice(results, detectors)); // also removes duplicates within one result
           };
           const earResult = await analyse(region);
           const headResult = ear ? await analyse(head) : null;
@@ -148,10 +148,14 @@ export function EarCheckDialog({
           // The close-up shows boxes from the close-up, or (if only the head crop found something)
           // the parts of those boxes that fall inside it.
           const shown = earScore !== null || !headResult ? earResult : headResult;
+          const bestDetection = (earScore !== null && earScore >= (headScore ?? -1) ? earResult : headResult)?.detections[0];
           const shot: EarCapture = {
             kind,
             at,
             score: score >= 0 ? score : null,
+            ...(score >= 0 && tellsDevicesApart(detectors) && bestDetection && bestDetection.label !== 'device'
+              ? { label: bestDetection.label }
+              : {}),
             foundIn: score < 0 ? null : earScore !== null && earScore >= (headScore ?? -1) ? (ear ? 'ear' : 'head') : 'head',
             region,
             boxes: shown.detections.map((d) => ({ ...d.box, x: d.box.x - region.x, y: d.box.y - region.y })),
@@ -258,8 +262,8 @@ export function EarCheckDialog({
                 {shot
                   ? shot.score !== null
                     ? kind !== 'front' && shot.foundIn === 'head'
-                      ? `device seen near the head (${shot.score.toFixed(2)}), not in this close-up`
-                      : `detected (${shot.score.toFixed(2)})`
+                      ? `${shot.label ?? 'device'} seen near the head (${shot.score.toFixed(2)}), not in this close-up`
+                      : `${shot.label ?? 'detected'} (${shot.score.toFixed(2)})`
                     : 'nothing found'
                   : view === 'not-seen'
                     ? 'not seen'

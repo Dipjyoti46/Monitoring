@@ -215,9 +215,91 @@ verified-negative crops. It trained in 1.3 h. Details:
 v3 is the best earbud model, but it misses one over-ear photo that v1 finds, so the app runs **v1 +
 v3 together** by default.
 
-### Next: `headphone-detection-v4` (our own recordings)
+### `headphone-detection-v4`: one model instead of v1 + v3 (done; optional)
 
-- Fine-tune from v3's `best.pt` on webcam recordings made with consent: over-ear, earbuds, wired
+**Goal:** one model instead of running v1 and v3 side by side.
+
+**What failed first:**
+- **Weight averaging** ("model soup", 50/50 and 30/70) lost v3's earbud skill: 21–31% of
+  real-world earphones, against 52%.
+- **The pair itself** has a cost: it adds both models' false alarms (27% on earphone-free LVIS
+  photos, against 8% for v3).
+
+**Root cause of v3's over-ear misses:** the datasets box headphones differently, one box per
+headset (Open Images, LVIS) or one per ear cup (Roboflow). In one class, each style is a "mistake"
+on the other's images.
+
+**v4 (`build_headphone_dataset_v4.py`):**
+- On labelled images only, v1 and v3 add the boxes they find confidently (score ≥ 0.5, IoU < 0.3
+  with existing labels): 254 boxes on 244 training images, so both styles count as right.
+- Worn-headphone head crops are shown twice.
+- It is trained from v3 at 640, 30 epochs, 1.4 h.
+
+**Results, on the same held-out test:**
+
+| | **v4** | v1 + v3 | v3 | v1 |
+| --- | --- | --- | --- | --- |
+| Real-world earphones (LVIS, 246) | **58%** | 57% | 52% | 19% |
+| Mixed wired / headset; earbuds on tables | **73%; 75%** | 46%; 50% | 46%; 38% | 0%; 38% |
+| Worn headphones, Open Images crops (27) | 70% | **85%** | 78% | 78% |
+| False alarms, earphone-free photos (60) | 12% | 27% | **8%** | 20% |
+| In the app: over-ear on the ears | **0.77** | 0.60 | ❌ | 0.60 |
+
+v4 looked as good as the pair on the test photos, **but on the user's live webcam it missed what
+v1 + v3 found**, so the pair stayed the default and v4 is optional. Its weak spot is the Open Images worn
+crops (4 of 27 fewer than the pair). Box-level mAP is lower than v3's (0.49 vs 0.52), because v4
+often draws both box styles and the original test labels have one.
+
+### `headphone-detection-v1v3`: v1 and v3 fused into one model (done; app default)
+
+**Goal:** one model that does exactly what v1 + v3 do, after v4 failed on the live webcam.
+
+**How (`fuse_headphone_models.py`):** no retraining. Both trained ONNX graphs go into one graph:
+- the 640 input goes to v3 as it is, and through a linear Resize to 416 for v1;
+- v1's boxes are scaled back by 640/416;
+- both outputs are concatenated into `[1, 600, 6]`.
+
+The app's decoder and `mergeResults` (duplicate boxes, IoU ≥ 0.5) work unchanged.
+
+**Check:** on the 2,488 held-out test crops, it makes the same decision as v1 and v3 run separately
+on **99.8%** of them (median score difference 0). The rate per kind of photo is the same within one
+image (LVIS earphones 50.0% vs 50.8%). In the app it gives the same result as the pair on all 9
+scenes and in the ear check. A check takes 55–66 ms in one worker, against 46 ms for the pair in two
+parallel workers.
+
+**Trade-off:** it does the same work as the pair, because both networks run. A *smaller* single
+model as good as the pair needs webcam training data (v5).
+
+### `headphone-detection-v5`: two classes, one label scheme (done) and `-v1v5` (fused)
+
+**Goal:** combine every earbud and headphone dataset under one label scheme and train a new model.
+
+**Label scheme:**
+- Two classes: `headphones` (over-ear, on-ear, headsets) and `earbuds` (wired and wireless).
+- Each box gets its class from its source where the source is consistent, and from CLIP
+  (ViT-L/14) where the source is mixed.
+- The CLIP set-up was chosen on 96 hand-labelled boxes: 93.5% right. Person-based descriptions
+  scored 74–84%, because CLIP reads "headphones" as any device.
+- Added: webcam-quality copies, ear close-ups and 2,151 bare-ear negatives.
+- Test: v3's test split plus a webcam-quality copy of each image.
+
+**Results** (held-out, any device found, threshold 0.35, earbuds 0.2):
+
+| | v1 + v3 | v5 alone | **v1 + v5** | v5 + v3 |
+| --- | --- | --- | --- | --- |
+| Worn headphones; webcam quality | 85%; 78% | 89%; 81% | **93%; 85%** | 89%; 89% |
+| Real-world earbuds; webcam quality | 57%; 46% | 59%; 50% | **61%; 51%** | 65%; 57% |
+| False alarms on heads (easy / hard) | 7% / 3% | 9% / 3% | 11% / 3% | 10% / 3% |
+
+**In the app, over-ear headphones on the ears depend on the crop.** v5 and v3 miss the test photo
+in the app's 290 px head crop, while v1 finds it (0.64). On crops of 250–290 px, v1 scored
+0.58–0.80 and v5 0.18–0.60. So v5 is fused with v1 (`headphone-detection-v1v5`):
+- it found everything v1 + v3 found in the app, and names the device;
+- it is in the app as an option, not yet the default, until it is confirmed on a live webcam.
+
+### Next: `headphone-detection-v6` (our own recordings)
+
+- Fine-tune from v5's `best.pt` (two classes) on webcam recordings made with consent: over-ear, earbuds, wired
   earphones, headsets; front and side views; lighting, hairstyles and skin tones; hard negatives
   (hair over ears, hands near ears, glasses, hearing aids). Split by **person**.
 - Consider classes `headphones` and `earphones` at least (spec: `headphones`, `earbuds`,

@@ -53,7 +53,7 @@ MODELS = {
         "dataset": "headphones-public-v1",
         "init": ".cache/yolo26n.pt",
         "patience": 25,
-        "status": "experimental: trained on public data only (finds over-ear headphones, misses most earbuds and wired earphones). Used by the app (optional module, head crop), together with v3 by default",
+        "status": "experimental: trained on public data only (finds over-ear headphones, misses most earbuds and wired earphones). Used by the app inside headphone-detection-v1v3 (the default, fused with v3); also selectable on its own or as v1 + v3",
         "description": "YOLO26n fine-tuned on Open Images head crops: headphones, headsets and earphones worn on or around the head (one class).",
         "source": "models/scripts/train_headphones.py on datasets/headphones-public-v1 (Open Images V7, see headphone-detection-v1/MODEL_CARD.md)",
         "licence": f"AGPL-3.0 (Ultralytics). Training images: {OI_LICENCE}.",
@@ -71,11 +71,34 @@ MODELS = {
         "dataset": "headphones-public-v3",
         "init": "headphone-detection-v2/best.pt",
         "patience": 12,
-        "status": "experimental: trained on public data only (Open Images + Roboflow Universe + LVIS); input 640 for small earbuds. Used by the app together with v1 by default (head crop)",
+        "status": "experimental: trained on public data only (Open Images + Roboflow Universe + LVIS); input 640 for small earbuds. Used by the app inside headphone-detection-v1v3 (the default, fused with v1; head crop)",
         "description": "YOLO26n fine-tuned from headphone-detection-v2 at input 640 on v2's data plus LVIS v1 earphone/headset photos and verified earphone-free earring photos: headphones, headsets, wired earphones and earbuds (one class).",
         "source": "models/scripts/train_headphones.py on datasets/headphones-public-v3 (see headphone-detection-v3/MODEL_CARD.md)",
         "licence": f"AGPL-3.0 (Ultralytics). Training images: {OI_LICENCE}; Roboflow Universe datasets (CC BY 4.0); LVIS annotations (CC BY 4.0) on COCO images (Flickr licences). See datasets/headphones-public-v3/ATTRIBUTION-*.csv.",
     },
+}
+
+
+MODELS["headphone-detection-v4"] = {
+    "dataset": "headphones-public-v4",
+    "init": "headphone-detection-v3/best.pt",
+    "patience": 12,
+    "status": "experimental: one model for headphones and earbuds, replacing v1 + v3 together (v3's data, v1/v3 teacher boxes on labelled images, worn-headphone crops oversampled); input 640. Optional in the app; on a live webcam it missed what v1 + v3 found, so the default is v1 + v3 (fused as headphone-detection-v1v3)",
+    "description": "YOLO26n fine-tuned from headphone-detection-v3 at input 640 on v3's data, with boxes from v1 and v3 added where labels were missing (both box styles: whole headset and per ear cup), and worn-headphone head crops shown twice: headphones, headsets, wired earphones and earbuds (one class).",
+    "source": "models/scripts/train_headphones.py on datasets/headphones-public-v4 (see headphone-detection-v4/MODEL_CARD.md)",
+    "licence": MODELS["headphone-detection-v3"]["licence"],
+}
+
+
+MODELS["headphone-detection-v5"] = {
+    "dataset": "headphones-public-v5",
+    "init": "headphone-detection-v3/best.pt",
+    "patience": 10,
+    "classes": ["headphones", "earbuds"],
+    "status": "experimental: two classes (headphones, earbuds) from all earbud and headphone datasets under one label scheme (CLIP-checked), with webcam-quality copies and ear close-ups; input 640",
+    "description": "YOLO26n fine-tuned from headphone-detection-v3 at input 640 on every Open Images, LVIS and Roboflow earbud/headphone set, re-labelled into two classes: headphones (over-ear, on-ear, headsets) and earbuds (wired and wireless, in the ear). Adds webcam-quality copies and ear close-ups for the ear check.",
+    "source": "models/scripts/train_headphones.py on datasets/headphones-public-v5 (see headphone-detection-v5/MODEL_CARD.md)",
+    "licence": MODELS["headphone-detection-v3"]["licence"],
 }
 
 
@@ -301,7 +324,7 @@ def main() -> None:
         "exportedAt": metrics["trainedAt"],
         "outputFormat": "yolo26-end2end",
         "input": "square crop around the head (head, ears, neck), letterboxed",
-        "classes": ["headphones"],
+        "classes": cfg.get("classes", ["headphones"]),
         "defaultVariant": f"{args.imgsz}-fp32",
         "variants": [{
             "id": f"{args.imgsz}-fp32",
