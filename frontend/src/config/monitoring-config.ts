@@ -46,8 +46,44 @@ const V5_ALONE = { ...V5, classMinScores: { earbuds: 0.2 } } as const;
  * classes, earbuds from 0.2.
  */
 const V1V5 = { id: 'headphone-detection-v1v5', variant: '640-fp32', classMinScores: { earbuds: 0.2 } } as const;
+/**
+ * v6: v5's data plus five more Roboflow projects (worn-head crops, real-world earbuds, products);
+ * earbuds count from 0.25. On the v6 held-out test, against v1 + v3: earbuds worn on heads 75% vs
+ * 67% (webcam quality 75% vs 42%), worn headphones at webcam quality 87% vs 67%, false alarms on
+ * heads 9% / 3% vs 7% / 3%, on other objects 3% vs 27% (models/headphone-detection-v6/MODEL_CARD.md).
+ */
+const V6 = { id: 'headphone-detection-v6', variant: '640-fp32', classMinScores: { earbuds: 0.25 } } as const;
+/**
+ * v8: v6 fine-tuned with small-scale copies (earbuds 6-20 camera pixels, as the head crop and the
+ * ear close-up give them); earbuds count from 0.25. On v8's held-out test against v6, with the box on
+ * the device: real-world earbuds 78% vs 65% (webcam quality 57% vs 41%), small earbuds 13% vs 7%,
+ * headphones at webcam quality 84% vs 78%; false alarms on heads 6.2% vs 5.7%, elsewhere 3.5% vs
+ * 3.7% (models/headphone-detection-v8/MODEL_CARD.md).
+ */
+const V8 = { id: 'headphone-detection-v8', variant: '640-fp32', classMinScores: { earbuds: 0.25 } } as const;
 
 export const HEADPHONE_CHOICES = [
+  {
+    // Better than v6 on small and worn earbuds (see V8), same false alarms. Not the default until
+    // confirmed on a live webcam.
+    id: 'v8',
+    label: 'v8: headphones + earbuds, small earbuds (newest)',
+    models: [V8],
+  },
+  {
+    // The best single model on the v6 held-out test (see V6). Not the default until confirmed on a
+    // live webcam.
+    id: 'v6',
+    label: 'v6: headphones + earbuds, one model',
+    models: [V6],
+  },
+  {
+    // The most found on the v6 test: real-world earbuds 69% (webcam quality 61%) vs 55% / 48% for
+    // v6 alone, but more false alarms on heads (12% / 4% vs 9% / 3%).
+    id: 'v6+v3',
+    label: 'v6 + v3 together (most found, more false alarms)',
+    models: [V6, V3],
+  },
   {
     // Best balance on the held-out test, against v1 + v3: worn headphones 93% vs 85% (webcam
     // quality 85% vs 78%), real-world earbuds 61% vs 57% (webcam quality 51% vs 46%), false alarms
@@ -122,6 +158,17 @@ export const CAMERA_CONSTRAINTS: MediaTrackConstraints = {
   height: { ideal: 480 },
   facingMode: 'user',
 };
+
+/**
+ * Camera resolution (Detection settings). 640x480 is the spec; at 1280x720 the head crop and the
+ * ear close-ups have twice the detail, so small earbuds are a few pixels wider (the models still
+ * see a 640 crop, from more pixels). Ideal values: a camera that cannot do it gives what it can.
+ */
+export const CAMERA_RESOLUTIONS = {
+  '640x480': CAMERA_CONSTRAINTS,
+  '1280x720': { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' },
+} as const satisfies Record<string, MediaTrackConstraints>;
+export type CameraResolution = keyof typeof CAMERA_RESOLUTIONS;
 
 export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '/api';
 

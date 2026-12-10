@@ -398,6 +398,88 @@
           "sha256": "db53a60260a645646a2a51c6f29a70183b53c23f3434caa45d8221b7d03dc31f"
         }
       ]
+    },
+    {
+      "id": "headphone-detection-v6",
+      "status": "experimental: v5's data plus five more Roboflow projects (earbud/headphone products, real-world earbuds, worn-head crops with confirmed device boxes); two classes; input 640",
+      "description": "YOLO26n fine-tuned from headphone-detection-v5 at input 640 on v5's data plus five Roboflow projects added 2026-12-01 (flexx earphone-detection, fadwa headphones-earbuds, s-workspace earphones-detection, saakshi earphones, just-a-guy headphone-earphone-detection-v2 as head crops): headphones and earbuds (two classes).",
+      "architecture": "yolo26n",
+      "source": "models/scripts/train_headphones.py on datasets/headphones-public-v6 (see headphone-detection-v6/MODEL_CARD.md)",
+      "licence": "AGPL-3.0 (Ultralytics). Training images: Open Images (annotations CC BY 4.0, images CC BY 2.0 as listed); Roboflow Universe datasets (CC BY 4.0); LVIS annotations (CC BY 4.0) on COCO images (Flickr licences). See datasets/headphones-public-v3/ATTRIBUTION-*.csv. Added 2026-12-01: Roboflow Universe datasets under CC BY 4.0 and public domain (see datasets/headphones-public-v6/build-report.json).",
+      "exportedWith": "ultralytics 8.4.216, opset 17",
+      "exportedAt": "2026-12-01T19:11:08+00:00",
+      "outputFormat": "yolo26-end2end",
+      "input": "square crop around the head (head, ears, neck), letterboxed",
+      "classes": [
+        "headphones",
+        "earbuds"
+      ],
+      "defaultVariant": "640-fp32",
+      "variants": [
+        {
+          "id": "640-fp32",
+          "file": "headphone-detection-v6/yolo26n-headphones-640-fp32.onnx",
+          "inputSize": 640,
+          "precision": "fp32",
+          "bytes": 9865096,
+          "sha256": "db08a9eb214e302ab727fb429ad4f7059bb3048c4dfc015f027c95d522e70845"
+        }
+      ]
+    },
+    {
+      "id": "headphone-detection-v7",
+      "status": "experimental: head-state classifier (none / headphones / earbuds) on the app's head crop, like Roboflow's head-state model; the 'box' is the whole crop",
+      "description": "Classifies the whole head crop instead of boxing the device: v6's images labelled from their boxes plus every head of the Roboflow head-state project with its human label. Output wrapped into the end-to-end detection format (one row per class).",
+      "architecture": "yolo26n-cls (classification, ImageNet-pretrained)",
+      "source": "models/scripts/build_headstate_dataset_v7.py + train_headstate_v7.py (see headphone-detection-v7/MODEL_CARD.md)",
+      "licence": "AGPL-3.0 (Ultralytics). Training images: Open Images (annotations CC BY 4.0, images CC BY 2.0 as listed); Roboflow Universe datasets (CC BY 4.0); LVIS annotations (CC BY 4.0) on COCO images (Flickr licences). See datasets/headphones-public-v3/ATTRIBUTION-*.csv. Added 2026-12-01: Roboflow Universe datasets under CC BY 4.0 and public domain (see datasets/headphones-public-v6/build-report.json).",
+      "exportedWith": "onnx 1.23.2, opset 17",
+      "exportedAt": "2026-12-07T08:22:37+00:00",
+      "outputFormat": "yolo26-end2end",
+      "input": "square crop around the head (head, ears, neck), letterboxed",
+      "classes": [
+        "earbuds",
+        "headphones",
+        "none"
+      ],
+      "defaultVariant": "320-fp32",
+      "variants": [
+        {
+          "id": "320-fp32",
+          "file": "headphone-detection-v7/yolo26n-headstate-320-fp32.onnx",
+          "inputSize": 320,
+          "precision": "fp32",
+          "bytes": 6166566,
+          "sha256": "8d017bf1c321e9aa1c116fe8d27189dbb7fd8cdef9a7573ded4f75b4ed3d3ed4"
+        }
+      ]
+    },
+    {
+      "id": "headphone-detection-v8",
+      "status": "experimental: v6 fine-tuned with small-scale copies (earbuds 6-20 camera pixels, at the size the app's head crop and ear close-up give them), plus headphone and device-free copies made the same way; two classes; input 640",
+      "description": "YOLO26n fine-tuned from headphone-detection-v6 at input 640 on v6's data plus small-scale copies made like webcam head crops and ear close-ups (scripts/build_headphone_dataset_v8.py): headphones and earbuds (two classes).",
+      "architecture": "yolo26n",
+      "source": "models/scripts/train_headphones.py on datasets/headphones-public-v8 (see headphone-detection-v8/MODEL_CARD.md)",
+      "licence": "AGPL-3.0 (Ultralytics). Training images: Open Images (annotations CC BY 4.0, images CC BY 2.0 as listed); Roboflow Universe datasets (CC BY 4.0); LVIS annotations (CC BY 4.0) on COCO images (Flickr licences). See datasets/headphones-public-v3/ATTRIBUTION-*.csv. Added 2026-12-01: Roboflow Universe datasets under CC BY 4.0 and public domain (see datasets/headphones-public-v6/build-report.json).",
+      "exportedWith": "ultralytics 8.4.216, opset 17",
+      "exportedAt": "2026-12-09T10:48:03+00:00",
+      "outputFormat": "yolo26-end2end",
+      "input": "square crop around the head (head, ears, neck), letterboxed",
+      "classes": [
+        "headphones",
+        "earbuds"
+      ],
+      "defaultVariant": "640-fp32",
+      "variants": [
+        {
+          "id": "640-fp32",
+          "file": "headphone-detection-v8/yolo26n-headphones-640-fp32.onnx",
+          "inputSize": 640,
+          "precision": "fp32",
+          "bytes": 9865096,
+          "sha256": "14d310f056e66b0fe2289c99559c9b0e657504f423ab910ffd470ab6ac7920f7"
+        }
+      ]
     }
   ],
   "mediapipe": [

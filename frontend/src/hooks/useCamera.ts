@@ -23,8 +23,11 @@ export function describeCameraError(error: unknown): string {
   }
 }
 
-/** Owns the webcam stream for a <video> element. Stopping ends every track (camera light off). */
-export function useCamera() {
+/**
+ * Owns the webcam stream for a <video> element. Stopping ends every track (camera light off).
+ * `constraints` apply when the camera starts (a running camera keeps its resolution).
+ */
+export function useCamera(constraints: MediaTrackConstraints = CAMERA_CONSTRAINTS) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const [state, setState] = useState<CameraState>('off');
@@ -47,7 +50,7 @@ export function useCamera() {
     }
     setState('requesting');
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: CAMERA_CONSTRAINTS });
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: constraints });
       streamRef.current = stream;
       for (const track of stream.getVideoTracks()) {
         track.addEventListener('ended', () => {
@@ -69,7 +72,7 @@ export function useCamera() {
       setState('error');
       setError(describeCameraError(e));
     }
-  }, [stop]);
+  }, [stop, constraints]);
 
   // Release the camera when the component unmounts or the page goes away.
   useEffect(() => {

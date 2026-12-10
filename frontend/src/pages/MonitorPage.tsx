@@ -22,7 +22,9 @@ import { MonitoringPanel } from '../components/MonitoringPanel';
 import { WebcamView, type OverlayLayers } from '../components/WebcamView';
 import {
   GENERAL_DETECTION,
+  CAMERA_RESOLUTIONS,
   HEADPHONE_CHOICES,
+  type CameraResolution,
   HEADPHONE_DETECTION,
   MEDIAPIPE,
   type HeadphoneChoiceId,
@@ -72,7 +74,11 @@ const ALL_ON: Record<ModuleId, boolean> = { face: true, hand: true, pose: true, 
 
 export function MonitorPage() {
   const backend = useBackendHealth();
-  const camera = useCamera();
+  const [cameraResolution, setCameraResolution] = useState<CameraResolution>(() => {
+    const saved = loadPreference('cameraResolution', '640x480');
+    return saved in CAMERA_RESOLUTIONS ? (saved as CameraResolution) : '640x480';
+  });
+  const camera = useCamera(CAMERA_RESOLUTIONS[cameraResolution]);
   const [consent, setConsent] = useState(false);
 
   // --- settings (per-browser preferences) ---
@@ -514,6 +520,21 @@ export function MonitorPage() {
                   </option>
                 ))}
               </select>
+            </label>
+            <label>
+              Camera resolution
+              <select
+                value={cameraResolution}
+                onChange={(e) => {
+                  const value = e.target.value as CameraResolution;
+                  setCameraResolution(value);
+                  savePreference('cameraResolution', value);
+                }}
+              >
+                <option value="640x480">640×480 (standard)</option>
+                <option value="1280x720">1280×720 (sharper ears; small earbuds easier to see)</option>
+              </select>
+              {cameraOn ? <small> applies when the camera is started again</small> : null}
             </label>
             <label>
               MediaPipe runs on

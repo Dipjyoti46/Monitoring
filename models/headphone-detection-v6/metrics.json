@@ -1,0 +1,1499 @@
+{
+  "model": "headphone-detection-v6",
+  "trainedAt": "2026-12-01T19:11:08+00:00",
+  "ultralytics": "8.4.216",
+  "torch": "2.15.0+cu132",
+  "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+  "imgsz": 640,
+  "dataset": {
+    "heads: not-wearing crops skipped (a wearing head overlaps)": 13,
+    "heads: wearing-earphones crops with confirmed boxes": 85,
+    "heads: wearing-earphones crops without a confirmed device (left out)": 17,
+    "heads: wearing-headphones crops with confirmed boxes": 148,
+    "heads: wearing-headphones crops without a confirmed device (left out)": 10,
+    "new_Earphone_Detection.v4i: images used": 468,
+    "new_Earphone_Detection.v4i: near-duplicates skipped": 20,
+    "new_Earphones_Detection.v1i: images used": 172,
+    "new_HEADPHONES-EARBUDS.v1-version1: images used": 207,
+    "new_HEADPHONES-EARBUDS.v1-version1: near-duplicates skipped": 237,
+    "new_HEADPHONES-EARBUDS.v1-version1: skipped (photo in a test split)": 48,
+    "new_HEADPHONES-EARBUDS.v2-version2: images used": 364,
+    "new_HEADPHONES-EARBUDS.v2-version2: near-duplicates skipped": 30,
+    "new_earphones.v1i: images used": 80,
+    "new_earphones.v1i: near-duplicates skipped": 9,
+    "test: images in total (v5 + new)": 5200,
+    "test: new earbuds boxes": 128,
+    "test: new headphones boxes": 10,
+    "test: new images": 224,
+    "train: images in total (v5 + new)": 18220,
+    "train: new close-ups with earbuds": 231,
+    "train: new close-ups with headphones": 85,
+    "train: new earbuds boxes": 1825,
+    "train: new headphones boxes": 931,
+    "train: new images": 2353,
+    "val: images in total (v5 + new)": 1921,
+    "val: new earbuds boxes": 383,
+    "val: new headphones boxes": 133,
+    "val: new images": 424
+  },
+  "testBoxes": {
+    "precision": 0.51,
+    "recall": 0.419,
+    "mAP50": 0.392,
+    "mAP50-95": 0.223
+  },
+  "testImages": {
+    "hed-wearing-earbuds": {
+      "images": 12,
+      "detectedAt": {
+        "0.25": 0.75,
+        "0.35": 0.75,
+        "0.5": 0.583,
+        "0.65": 0.167
+      }
+    },
+    "hed-wearing-earbuds@webcam": {
+      "images": 12,
+      "detectedAt": {
+        "0.25": 0.75,
+        "0.35": 0.667,
+        "0.5": 0.333,
+        "0.65": 0.167
+      }
+    },
+    "hed-wearing-headphones": {
+      "images": 15,
+      "detectedAt": {
+        "0.25": 0.867,
+        "0.35": 0.867,
+        "0.5": 0.8,
+        "0.65": 0.533
+      }
+    },
+    "hed-wearing-headphones@webcam": {
+      "images": 15,
+      "detectedAt": {
+        "0.25": 0.933,
+        "0.35": 0.867,
+        "0.5": 0.8,
+        "0.65": 0.6
+      }
+    },
+    "lvis-earphone": {
+      "images": 246,
+      "detectedAt": {
+        "0.25": 0.638,
+        "0.35": 0.524,
+        "0.5": 0.329,
+        "0.65": 0.228
+      }
+    },
+    "lvis-earphone@webcam": {
+      "images": 246,
+      "detectedAt": {
+        "0.25": 0.516,
+        "0.35": 0.419,
+        "0.5": 0.289,
+        "0.65": 0.199
+      }
+    },
+    "negative-easy": {
+      "images": 626,
+      "falseAlarmAt": {
+        "0.25": 0.113,
+        "0.35": 0.075,
+        "0.5": 0.037,
+        "0.65": 0.013
+      }
+    },
+    "negative-easy@webcam": {
+      "images": 626,
+      "falseAlarmAt": {
+        "0.25": 0.096,
+        "0.35": 0.065,
+        "0.5": 0.035,
+        "0.65": 0.01
+      }
+    },
+    "negative-hard": {
+      "images": 1304,
+      "falseAlarmAt": {
+        "0.25": 0.034,
+        "0.35": 0.026,
+        "0.5": 0.013,
+        "0.65": 0.004
+      }
+    },
+    "negative-hard@webcam": {
+      "images": 1304,
+      "falseAlarmAt": {
+        "0.25": 0.031,
+        "0.35": 0.016,
+        "0.5": 0.005,
+        "0.65": 0.002
+      }
+    },
+    "negative-hed-not-wearing": {
+      "images": 22,
+      "falseAlarmAt": {
+        "0.25": 0.045,
+        "0.35": 0.045,
+        "0.5": 0.045,
+        "0.65": 0.0
+      }
+    },
+    "negative-hed-not-wearing@webcam": {
+      "images": 22,
+      "falseAlarmAt": {
+        "0.25": 0.045,
+        "0.35": 0.045,
+        "0.5": 0.0,
+        "0.65": 0.0
+      }
+    },
+    "negative-lvis-earring": {
+      "images": 1,
+      "falseAlarmAt": {
+        "0.25": 0.0,
+        "0.35": 0.0,
+        "0.5": 0.0,
+        "0.65": 0.0
+      }
+    },
+    "negative-lvis-earring@webcam": {
+      "images": 1,
+      "falseAlarmAt": {
+        "0.25": 0.0,
+        "0.35": 0.0,
+        "0.5": 0.0,
+        "0.65": 0.0
+      }
+    },
+    "negative-lvis-other": {
+      "images": 60,
+      "falseAlarmAt": {
+        "0.25": 0.05,
+        "0.35": 0.033,
+        "0.5": 0.017,
+        "0.65": 0.017
+      }
+    },
+    "negative-lvis-other@webcam": {
+      "images": 60,
+      "falseAlarmAt": {
+        "0.25": 0.067,
+        "0.35": 0.033,
+        "0.5": 0.017,
+        "0.65": 0.0
+      }
+    },
+    "negative-same-image": {
+      "images": 3,
+      "falseAlarmAt": {
+        "0.25": 0.0,
+        "0.35": 0.0,
+        "0.5": 0.0,
+        "0.65": 0.0
+      }
+    },
+    "negative-same-image@webcam": {
+      "images": 3,
+      "falseAlarmAt": {
+        "0.25": 0.0,
+        "0.35": 0.0,
+        "0.5": 0.0,
+        "0.65": 0.0
+      }
+    },
+    "new-device-products": {
+      "images": 16,
+      "detectedAt": {
+        "0.25": 0.938,
+        "0.35": 0.938,
+        "0.5": 0.875,
+        "0.65": 0.688
+      }
+    },
+    "new-device-products@webcam": {
+      "images": 16,
+      "detectedAt": {
+        "0.25": 1.0,
+        "0.35": 0.938,
+        "0.5": 0.75,
+        "0.65": 0.625
+      }
+    },
+    "new-earbuds-real": {
+      "images": 17,
+      "detectedAt": {
+        "0.25": 0.824,
+        "0.35": 0.706,
+        "0.5": 0.412,
+        "0.65": 0.235
+      }
+    },
+    "new-earbuds-real@webcam": {
+      "images": 17,
+      "detectedAt": {
+        "0.25": 0.647,
+        "0.35": 0.353,
+        "0.5": 0.235,
+        "0.65": 0.118
+      }
+    },
+    "new-earphone-products": {
+      "images": 30,
+      "detectedAt": {
+        "0.25": 0.967,
+        "0.35": 0.933,
+        "0.5": 0.833,
+        "0.65": 0.733
+      }
+    },
+    "new-earphone-products@webcam": {
+      "images": 30,
+      "detectedAt": {
+        "0.25": 0.9,
+        "0.35": 0.9,
+        "0.5": 0.867,
+        "0.65": 0.767
+      }
+    },
+    "object": {
+      "images": 107,
+      "detectedAt": {
+        "0.25": 0.935,
+        "0.35": 0.888,
+        "0.5": 0.841,
+        "0.65": 0.626
+      }
+    },
+    "object@webcam": {
+      "images": 107,
+      "detectedAt": {
+        "0.25": 0.963,
+        "0.35": 0.916,
+        "0.5": 0.794,
+        "0.65": 0.589
+      }
+    },
+    "positive": {
+      "images": 27,
+      "detectedAt": {
+        "0.25": 0.926,
+        "0.35": 0.889,
+        "0.5": 0.667,
+        "0.65": 0.556
+      }
+    },
+    "positive@webcam": {
+      "images": 27,
+      "detectedAt": {
+        "0.25": 0.963,
+        "0.35": 0.815,
+        "0.5": 0.741,
+        "0.65": 0.519
+      }
+    },
+    "rf-earbud-objects": {
+      "images": 8,
+      "detectedAt": {
+        "0.25": 0.875,
+        "0.35": 0.75,
+        "0.5": 0.625,
+        "0.65": 0.25
+      }
+    },
+    "rf-earbud-objects@webcam": {
+      "images": 8,
+      "detectedAt": {
+        "0.25": 0.5,
+        "0.35": 0.25,
+        "0.5": 0.25,
+        "0.65": 0.25
+      }
+    },
+    "rf-earphones": {
+      "images": 9,
+      "detectedAt": {
+        "0.25": 0.667,
+        "0.35": 0.667,
+        "0.5": 0.333,
+        "0.65": 0.111
+      }
+    },
+    "rf-earphones@webcam": {
+      "images": 9,
+      "detectedAt": {
+        "0.25": 0.444,
+        "0.35": 0.444,
+        "0.5": 0.222,
+        "0.65": 0.0
+      }
+    },
+    "rf-headphones": {
+      "images": 82,
+      "detectedAt": {
+        "0.25": 0.976,
+        "0.35": 0.963,
+        "0.5": 0.902,
+        "0.65": 0.707
+      }
+    },
+    "rf-headphones@webcam": {
+      "images": 82,
+      "detectedAt": {
+        "0.25": 0.939,
+        "0.35": 0.89,
+        "0.5": 0.78,
+        "0.65": 0.634
+      }
+    },
+    "rf-mixed": {
+      "images": 11,
+      "detectedAt": {
+        "0.25": 0.727,
+        "0.35": 0.727,
+        "0.5": 0.545,
+        "0.65": 0.182
+      }
+    },
+    "rf-mixed@webcam": {
+      "images": 11,
+      "detectedAt": {
+        "0.25": 0.545,
+        "0.35": 0.455,
+        "0.5": 0.455,
+        "0.65": 0.091
+      }
+    },
+    "worn-no-head-box": {
+      "images": 4,
+      "detectedAt": {
+        "0.25": 0.75,
+        "0.35": 0.75,
+        "0.5": 0.75,
+        "0.65": 0.75
+      }
+    },
+    "worn-no-head-box@webcam": {
+      "images": 4,
+      "detectedAt": {
+        "0.25": 0.75,
+        "0.35": 0.75,
+        "0.5": 0.75,
+        "0.65": 0.5
+      }
+    }
+  },
+  "ownPhotos": {
+    "headphones-on-ears": {
+      "wearing": true,
+      "score": 0.616,
+      "onnxScore": 0.559
+    },
+    "headphones-around-neck": {
+      "wearing": true,
+      "score": 0.842,
+      "onnxScore": 0.888
+    },
+    "wired-earphones-frontal": {
+      "wearing": true,
+      "score": 0.0,
+      "onnxScore": 0.001
+    },
+    "wired-earphones-side": {
+      "wearing": true,
+      "score": 0.544,
+      "onnxScore": 0.519
+    },
+    "no-accessory": {
+      "wearing": false,
+      "score": 0.0,
+      "onnxScore": 0.0
+    },
+    "phone-in-hand-webcam": {
+      "wearing": false,
+      "score": 0.0,
+      "onnxScore": 0.0
+    },
+    "phone-in-hand-desk": {
+      "wearing": false,
+      "score": 0.0,
+      "onnxScore": 0.0
+    }
+  },
+  "baseline": [
+    {
+      "weights": "headphone-detection-v1\\best.pt",
+      "imgsz": 416,
+      "testImages": {
+        "hed-wearing-earbuds": {
+          "images": 12,
+          "detectedAt": {
+            "0.25": 0.0,
+            "0.35": 0.0,
+            "0.5": 0.0,
+            "0.65": 0.0
+          }
+        },
+        "hed-wearing-earbuds@webcam": {
+          "images": 12,
+          "detectedAt": {
+            "0.25": 0.0,
+            "0.35": 0.0,
+            "0.5": 0.0,
+            "0.65": 0.0
+          }
+        },
+        "hed-wearing-headphones": {
+          "images": 15,
+          "detectedAt": {
+            "0.25": 0.533,
+            "0.35": 0.467,
+            "0.5": 0.267,
+            "0.65": 0.267
+          }
+        },
+        "hed-wearing-headphones@webcam": {
+          "images": 15,
+          "detectedAt": {
+            "0.25": 0.2,
+            "0.35": 0.133,
+            "0.5": 0.133,
+            "0.65": 0.0
+          }
+        },
+        "lvis-earphone": {
+          "images": 246,
+          "detectedAt": {
+            "0.25": 0.228,
+            "0.35": 0.187,
+            "0.5": 0.134,
+            "0.65": 0.057
+          }
+        },
+        "lvis-earphone@webcam": {
+          "images": 246,
+          "detectedAt": {
+            "0.25": 0.106,
+            "0.35": 0.077,
+            "0.5": 0.049,
+            "0.65": 0.016
+          }
+        },
+        "negative-easy": {
+          "images": 626,
+          "falseAlarmAt": {
+            "0.25": 0.061,
+            "0.35": 0.043,
+            "0.5": 0.024,
+            "0.65": 0.016
+          }
+        },
+        "negative-easy@webcam": {
+          "images": 626,
+          "falseAlarmAt": {
+            "0.25": 0.026,
+            "0.35": 0.021,
+            "0.5": 0.011,
+            "0.65": 0.003
+          }
+        },
+        "negative-hard": {
+          "images": 1304,
+          "falseAlarmAt": {
+            "0.25": 0.013,
+            "0.35": 0.009,
+            "0.5": 0.006,
+            "0.65": 0.002
+          }
+        },
+        "negative-hard@webcam": {
+          "images": 1304,
+          "falseAlarmAt": {
+            "0.25": 0.005,
+            "0.35": 0.003,
+            "0.5": 0.002,
+            "0.65": 0.0
+          }
+        },
+        "negative-hed-not-wearing": {
+          "images": 22,
+          "falseAlarmAt": {
+            "0.25": 0.0,
+            "0.35": 0.0,
+            "0.5": 0.0,
+            "0.65": 0.0
+          }
+        },
+        "negative-hed-not-wearing@webcam": {
+          "images": 22,
+          "falseAlarmAt": {
+            "0.25": 0.0,
+            "0.35": 0.0,
+            "0.5": 0.0,
+            "0.65": 0.0
+          }
+        },
+        "negative-lvis-earring": {
+          "images": 1,
+          "falseAlarmAt": {
+            "0.25": 0.0,
+            "0.35": 0.0,
+            "0.5": 0.0,
+            "0.65": 0.0
+          }
+        },
+        "negative-lvis-earring@webcam": {
+          "images": 1,
+          "falseAlarmAt": {
+            "0.25": 0.0,
+            "0.35": 0.0,
+            "0.5": 0.0,
+            "0.65": 0.0
+          }
+        },
+        "negative-lvis-other": {
+          "images": 60,
+          "falseAlarmAt": {
+            "0.25": 0.3,
+            "0.35": 0.2,
+            "0.5": 0.1,
+            "0.65": 0.05
+          }
+        },
+        "negative-lvis-other@webcam": {
+          "images": 60,
+          "falseAlarmAt": {
+            "0.25": 0.05,
+            "0.35": 0.033,
+            "0.5": 0.017,
+            "0.65": 0.017
+          }
+        },
+        "negative-same-image": {
+          "images": 3,
+          "falseAlarmAt": {
+            "0.25": 0.0,
+            "0.35": 0.0,
+            "0.5": 0.0,
+            "0.65": 0.0
+          }
+        },
+        "negative-same-image@webcam": {
+          "images": 3,
+          "falseAlarmAt": {
+            "0.25": 0.0,
+            "0.35": 0.0,
+            "0.5": 0.0,
+            "0.65": 0.0
+          }
+        },
+        "new-device-products": {
+          "images": 16,
+          "detectedAt": {
+            "0.25": 0.875,
+            "0.35": 0.875,
+            "0.5": 0.875,
+            "0.65": 0.688
+          }
+        },
+        "new-device-products@webcam": {
+          "images": 16,
+          "detectedAt": {
+            "0.25": 0.75,
+            "0.35": 0.5,
+            "0.5": 0.438,
+            "0.65": 0.312
+          }
+        },
+        "new-earbuds-real": {
+          "images": 17,
+          "detectedAt": {
+            "0.25": 0.176,
+            "0.35": 0.118,
+            "0.5": 0.059,
+            "0.65": 0.0
+          }
+        },
+        "new-earbuds-real@webcam": {
+          "images": 17,
+          "detectedAt": {
+            "0.25": 0.0,
+            "0.35": 0.0,
+            "0.5": 0.0,
+            "0.65": 0.0
+          }
+        },
+        "new-earphone-products": {
+          "images": 30,
+          "detectedAt": {
+            "0.25": 0.833,
+            "0.35": 0.8,
+            "0.5": 0.667,
+            "0.65": 0.567
+          }
+        },
+        "new-earphone-products@webcam": {
+          "images": 30,
+          "detectedAt": {
+            "0.25": 0.467,
+            "0.35": 0.4,
+            "0.5": 0.3,
+            "0.65": 0.2
+          }
+        },
+        "object": {
+          "images": 107,
+          "detectedAt": {
+            "0.25": 0.981,
+            "0.35": 0.972,
+            "0.5": 0.925,
+            "0.65": 0.794
+          }
+        },
+        "object@webcam": {
+          "images": 107,
+          "detectedAt": {
+            "0.25": 0.86,
+            "0.35": 0.757,
+            "0.5": 0.692,
+            "0.65": 0.57
+          }
+        },
+        "positive": {
+          "images": 27,
+          "detectedAt": {
+            "0.25": 0.852,
+            "0.35": 0.778,
+            "0.5": 0.519,
+            "0.65": 0.296
+          }
+        },
+        "positive@webcam": {
+          "images": 27,
+          "detectedAt": {
+            "0.25": 0.556,
+            "0.35": 0.519,
+            "0.5": 0.333,
+            "0.65": 0.185
+          }
+        },
+        "rf-earbud-objects": {
+          "images": 8,
+          "detectedAt": {
+            "0.25": 0.625,
+            "0.35": 0.375,
+            "0.5": 0.375,
+            "0.65": 0.125
+          }
+        },
+        "rf-earbud-objects@webcam": {
+          "images": 8,
+          "detectedAt": {
+            "0.25": 0.25,
+            "0.35": 0.125,
+            "0.5": 0.125,
+            "0.65": 0.125
+          }
+        },
+        "rf-earphones": {
+          "images": 9,
+          "detectedAt": {
+            "0.25": 0.0,
+            "0.35": 0.0,
+            "0.5": 0.0,
+            "0.65": 0.0
+          }
+        },
+        "rf-earphones@webcam": {
+          "images": 9,
+          "detectedAt": {
+            "0.25": 0.0,
+            "0.35": 0.0,
+            "0.5": 0.0,
+            "0.65": 0.0
+          }
+        },
+        "rf-headphones": {
+          "images": 82,
+          "detectedAt": {
+            "0.25": 0.427,
+            "0.35": 0.28,
+            "0.5": 0.195,
+            "0.65": 0.061
+          }
+        },
+        "rf-headphones@webcam": {
+          "images": 82,
+          "detectedAt": {
+            "0.25": 0.22,
+            "0.35": 0.171,
+            "0.5": 0.134,
+            "0.65": 0.061
+          }
+        },
+        "rf-mixed": {
+          "images": 11,
+          "detectedAt": {
+            "0.25": 0.091,
+            "0.35": 0.0,
+            "0.5": 0.0,
+            "0.65": 0.0
+          }
+        },
+        "rf-mixed@webcam": {
+          "images": 11,
+          "detectedAt": {
+            "0.25": 0.0,
+            "0.35": 0.0,
+            "0.5": 0.0,
+            "0.65": 0.0
+          }
+        },
+        "worn-no-head-box": {
+          "images": 4,
+          "detectedAt": {
+            "0.25": 0.75,
+            "0.35": 0.75,
+            "0.5": 0.5,
+            "0.65": 0.5
+          }
+        },
+        "worn-no-head-box@webcam": {
+          "images": 4,
+          "detectedAt": {
+            "0.25": 0.25,
+            "0.35": 0.25,
+            "0.5": 0.25,
+            "0.65": 0.0
+          }
+        }
+      },
+      "ownPhotos": {
+        "headphones-on-ears": 0.816,
+        "headphones-around-neck": 0.812,
+        "wired-earphones-frontal": 0.0,
+        "wired-earphones-side": 0.0,
+        "no-accessory": 0.0,
+        "phone-in-hand-webcam": 0.0,
+        "phone-in-hand-desk": 0.0
+      }
+    },
+    {
+      "weights": "headphone-detection-v3\\best.pt",
+      "imgsz": 640,
+      "testImages": {
+        "hed-wearing-earbuds": {
+          "images": 12,
+          "detectedAt": {
+            "0.25": 0.75,
+            "0.35": 0.667,
+            "0.5": 0.333,
+            "0.65": 0.083
+          }
+        },
+        "hed-wearing-earbuds@webcam": {
+          "images": 12,
+          "detectedAt": {
+            "0.25": 0.667,
+            "0.35": 0.417,
+            "0.5": 0.25,
+            "0.65": 0.083
+          }
+        },
+        "hed-wearing-headphones": {
+          "images": 15,
+          "detectedAt": {
+            "0.25": 0.933,
+            "0.35": 0.8,
+            "0.5": 0.667,
+            "0.65": 0.267
+          }
+        },
+        "hed-wearing-headphones@webcam": {
+          "images": 15,
+          "detectedAt": {
+            "0.25": 0.867,
+            "0.35": 0.667,
+            "0.5": 0.533,
+            "0.65": 0.2
+          }
+        },
+        "lvis-earphone": {
+          "images": 246,
+          "detectedAt": {
+            "0.25": 0.659,
+            "0.35": 0.52,
+            "0.5": 0.333,
+            "0.65": 0.179
+          }
+        },
+        "lvis-earphone@webcam": {
+          "images": 246,
+          "detectedAt": {
+            "0.25": 0.577,
+            "0.35": 0.447,
+            "0.5": 0.289,
+            "0.65": 0.126
+          }
+        },
+        "negative-easy": {
+          "images": 626,
+          "falseAlarmAt": {
+            "0.25": 0.081,
+            "0.35": 0.058,
+            "0.5": 0.029,
+            "0.65": 0.011
+          }
+        },
+        "negative-easy@webcam": {
+          "images": 626,
+          "falseAlarmAt": {
+            "0.25": 0.128,
+            "0.35": 0.075,
+            "0.5": 0.032,
+            "0.65": 0.01
+          }
+        },
+        "negative-hard": {
+          "images": 1304,
+          "falseAlarmAt": {
+            "0.25": 0.035,
+            "0.35": 0.022,
+            "0.5": 0.008,
+            "0.65": 0.002
+          }
+        },
+        "negative-hard@webcam": {
+          "images": 1304,
+          "falseAlarmAt": {
+            "0.25": 0.071,
+            "0.35": 0.038,
+            "0.5": 0.014,
+            "0.65": 0.002
+          }
+        },
+        "negative-hed-not-wearing": {
+          "images": 22,
+          "falseAlarmAt": {
+            "0.25": 0.182,
+            "0.35": 0.091,
+            "0.5": 0.091,
+            "0.65": 0.045
+          }
+        },
+        "negative-hed-not-wearing@webcam": {
+          "images": 22,
+          "falseAlarmAt": {
+            "0.25": 0.227,
+            "0.35": 0.045,
+            "0.5": 0.045,
+            "0.65": 0.0
+          }
+        },
+        "negative-lvis-earring": {
+          "images": 1,
+          "falseAlarmAt": {
+            "0.25": 0.0,
+            "0.35": 0.0,
+            "0.5": 0.0,
+            "0.65": 0.0
+          }
+        },
+        "negative-lvis-earring@webcam": {
+          "images": 1,
+          "falseAlarmAt": {
+            "0.25": 0.0,
+            "0.35": 0.0,
+            "0.5": 0.0,
+            "0.65": 0.0
+          }
+        },
+        "negative-lvis-other": {
+          "images": 60,
+          "falseAlarmAt": {
+            "0.25": 0.133,
+            "0.35": 0.083,
+            "0.5": 0.05,
+            "0.65": 0.017
+          }
+        },
+        "negative-lvis-other@webcam": {
+          "images": 60,
+          "falseAlarmAt": {
+            "0.25": 0.15,
+            "0.35": 0.117,
+            "0.5": 0.067,
+            "0.65": 0.033
+          }
+        },
+        "negative-same-image": {
+          "images": 3,
+          "falseAlarmAt": {
+            "0.25": 0.333,
+            "0.35": 0.333,
+            "0.5": 0.0,
+            "0.65": 0.0
+          }
+        },
+        "negative-same-image@webcam": {
+          "images": 3,
+          "falseAlarmAt": {
+            "0.25": 0.333,
+            "0.35": 0.333,
+            "0.5": 0.333,
+            "0.65": 0.333
+          }
+        },
+        "new-device-products": {
+          "images": 16,
+          "detectedAt": {
+            "0.25": 0.875,
+            "0.35": 0.812,
+            "0.5": 0.625,
+            "0.65": 0.438
+          }
+        },
+        "new-device-products@webcam": {
+          "images": 16,
+          "detectedAt": {
+            "0.25": 0.812,
+            "0.35": 0.688,
+            "0.5": 0.438,
+            "0.65": 0.25
+          }
+        },
+        "new-earbuds-real": {
+          "images": 17,
+          "detectedAt": {
+            "0.25": 0.294,
+            "0.35": 0.176,
+            "0.5": 0.176,
+            "0.65": 0.059
+          }
+        },
+        "new-earbuds-real@webcam": {
+          "images": 17,
+          "detectedAt": {
+            "0.25": 0.471,
+            "0.35": 0.353,
+            "0.5": 0.235,
+            "0.65": 0.0
+          }
+        },
+        "new-earphone-products": {
+          "images": 30,
+          "detectedAt": {
+            "0.25": 0.867,
+            "0.35": 0.7,
+            "0.5": 0.4,
+            "0.65": 0.167
+          }
+        },
+        "new-earphone-products@webcam": {
+          "images": 30,
+          "detectedAt": {
+            "0.25": 0.833,
+            "0.35": 0.733,
+            "0.5": 0.367,
+            "0.65": 0.033
+          }
+        },
+        "object": {
+          "images": 107,
+          "detectedAt": {
+            "0.25": 0.963,
+            "0.35": 0.925,
+            "0.5": 0.813,
+            "0.65": 0.589
+          }
+        },
+        "object@webcam": {
+          "images": 107,
+          "detectedAt": {
+            "0.25": 0.879,
+            "0.35": 0.766,
+            "0.5": 0.645,
+            "0.65": 0.364
+          }
+        },
+        "positive": {
+          "images": 27,
+          "detectedAt": {
+            "0.25": 0.815,
+            "0.35": 0.778,
+            "0.5": 0.481,
+            "0.65": 0.222
+          }
+        },
+        "positive@webcam": {
+          "images": 27,
+          "detectedAt": {
+            "0.25": 0.778,
+            "0.35": 0.704,
+            "0.5": 0.37,
+            "0.65": 0.259
+          }
+        },
+        "rf-earbud-objects": {
+          "images": 8,
+          "detectedAt": {
+            "0.25": 0.625,
+            "0.35": 0.375,
+            "0.5": 0.125,
+            "0.65": 0.125
+          }
+        },
+        "rf-earbud-objects@webcam": {
+          "images": 8,
+          "detectedAt": {
+            "0.25": 0.625,
+            "0.35": 0.625,
+            "0.5": 0.125,
+            "0.65": 0.0
+          }
+        },
+        "rf-earphones": {
+          "images": 9,
+          "detectedAt": {
+            "0.25": 0.889,
+            "0.35": 0.778,
+            "0.5": 0.333,
+            "0.65": 0.0
+          }
+        },
+        "rf-earphones@webcam": {
+          "images": 9,
+          "detectedAt": {
+            "0.25": 0.667,
+            "0.35": 0.444,
+            "0.5": 0.111,
+            "0.65": 0.0
+          }
+        },
+        "rf-headphones": {
+          "images": 82,
+          "detectedAt": {
+            "0.25": 0.976,
+            "0.35": 0.951,
+            "0.5": 0.829,
+            "0.65": 0.61
+          }
+        },
+        "rf-headphones@webcam": {
+          "images": 82,
+          "detectedAt": {
+            "0.25": 0.902,
+            "0.35": 0.829,
+            "0.5": 0.671,
+            "0.65": 0.317
+          }
+        },
+        "rf-mixed": {
+          "images": 11,
+          "detectedAt": {
+            "0.25": 0.636,
+            "0.35": 0.455,
+            "0.5": 0.182,
+            "0.65": 0.0
+          }
+        },
+        "rf-mixed@webcam": {
+          "images": 11,
+          "detectedAt": {
+            "0.25": 0.727,
+            "0.35": 0.636,
+            "0.5": 0.273,
+            "0.65": 0.0
+          }
+        },
+        "worn-no-head-box": {
+          "images": 4,
+          "detectedAt": {
+            "0.25": 0.75,
+            "0.35": 0.5,
+            "0.5": 0.5,
+            "0.65": 0.0
+          }
+        },
+        "worn-no-head-box@webcam": {
+          "images": 4,
+          "detectedAt": {
+            "0.25": 0.5,
+            "0.35": 0.5,
+            "0.5": 0.5,
+            "0.65": 0.25
+          }
+        }
+      },
+      "ownPhotos": {
+        "headphones-on-ears": 0.21,
+        "headphones-around-neck": 0.768,
+        "wired-earphones-frontal": 0.2,
+        "wired-earphones-side": 0.43,
+        "no-accessory": 0.0,
+        "phone-in-hand-webcam": 0.0,
+        "phone-in-hand-desk": 0.0
+      }
+    },
+    {
+      "weights": "headphone-detection-v5\\best.pt",
+      "imgsz": 640,
+      "testImages": {
+        "hed-wearing-earbuds": {
+          "images": 12,
+          "detectedAt": {
+            "0.25": 0.583,
+            "0.35": 0.5,
+            "0.5": 0.167,
+            "0.65": 0.083
+          }
+        },
+        "hed-wearing-earbuds@webcam": {
+          "images": 12,
+          "detectedAt": {
+            "0.25": 0.5,
+            "0.35": 0.5,
+            "0.5": 0.25,
+            "0.65": 0.083
+          }
+        },
+        "hed-wearing-headphones": {
+          "images": 15,
+          "detectedAt": {
+            "0.25": 0.933,
+            "0.35": 0.867,
+            "0.5": 0.867,
+            "0.65": 0.267
+          }
+        },
+        "hed-wearing-headphones@webcam": {
+          "images": 15,
+          "detectedAt": {
+            "0.25": 0.8,
+            "0.35": 0.8,
+            "0.5": 0.6,
+            "0.65": 0.2
+          }
+        },
+        "lvis-earphone": {
+          "images": 246,
+          "detectedAt": {
+            "0.25": 0.61,
+            "0.35": 0.488,
+            "0.5": 0.333,
+            "0.65": 0.195
+          }
+        },
+        "lvis-earphone@webcam": {
+          "images": 246,
+          "detectedAt": {
+            "0.25": 0.528,
+            "0.35": 0.402,
+            "0.5": 0.26,
+            "0.65": 0.138
+          }
+        },
+        "negative-easy": {
+          "images": 626,
+          "falseAlarmAt": {
+            "0.25": 0.097,
+            "0.35": 0.072,
+            "0.5": 0.037,
+            "0.65": 0.018
+          }
+        },
+        "negative-easy@webcam": {
+          "images": 626,
+          "falseAlarmAt": {
+            "0.25": 0.091,
+            "0.35": 0.062,
+            "0.5": 0.032,
+            "0.65": 0.008
+          }
+        },
+        "negative-hard": {
+          "images": 1304,
+          "falseAlarmAt": {
+            "0.25": 0.031,
+            "0.35": 0.022,
+            "0.5": 0.01,
+            "0.65": 0.004
+          }
+        },
+        "negative-hard@webcam": {
+          "images": 1304,
+          "falseAlarmAt": {
+            "0.25": 0.028,
+            "0.35": 0.018,
+            "0.5": 0.008,
+            "0.65": 0.002
+          }
+        },
+        "negative-hed-not-wearing": {
+          "images": 22,
+          "falseAlarmAt": {
+            "0.25": 0.045,
+            "0.35": 0.045,
+            "0.5": 0.045,
+            "0.65": 0.045
+          }
+        },
+        "negative-hed-not-wearing@webcam": {
+          "images": 22,
+          "falseAlarmAt": {
+            "0.25": 0.091,
+            "0.35": 0.091,
+            "0.5": 0.045,
+            "0.65": 0.0
+          }
+        },
+        "negative-lvis-earring": {
+          "images": 1,
+          "falseAlarmAt": {
+            "0.25": 0.0,
+            "0.35": 0.0,
+            "0.5": 0.0,
+            "0.65": 0.0
+          }
+        },
+        "negative-lvis-earring@webcam": {
+          "images": 1,
+          "falseAlarmAt": {
+            "0.25": 0.0,
+            "0.35": 0.0,
+            "0.5": 0.0,
+            "0.65": 0.0
+          }
+        },
+        "negative-lvis-other": {
+          "images": 60,
+          "falseAlarmAt": {
+            "0.25": 0.117,
+            "0.35": 0.067,
+            "0.5": 0.05,
+            "0.65": 0.017
+          }
+        },
+        "negative-lvis-other@webcam": {
+          "images": 60,
+          "falseAlarmAt": {
+            "0.25": 0.133,
+            "0.35": 0.083,
+            "0.5": 0.0,
+            "0.65": 0.0
+          }
+        },
+        "negative-same-image": {
+          "images": 3,
+          "falseAlarmAt": {
+            "0.25": 0.0,
+            "0.35": 0.0,
+            "0.5": 0.0,
+            "0.65": 0.0
+          }
+        },
+        "negative-same-image@webcam": {
+          "images": 3,
+          "falseAlarmAt": {
+            "0.25": 0.0,
+            "0.35": 0.0,
+            "0.5": 0.0,
+            "0.65": 0.0
+          }
+        },
+        "new-device-products": {
+          "images": 16,
+          "detectedAt": {
+            "0.25": 0.938,
+            "0.35": 0.812,
+            "0.5": 0.688,
+            "0.65": 0.5
+          }
+        },
+        "new-device-products@webcam": {
+          "images": 16,
+          "detectedAt": {
+            "0.25": 0.812,
+            "0.35": 0.812,
+            "0.5": 0.5,
+            "0.65": 0.438
+          }
+        },
+        "new-earbuds-real": {
+          "images": 17,
+          "detectedAt": {
+            "0.25": 0.235,
+            "0.35": 0.176,
+            "0.5": 0.176,
+            "0.65": 0.059
+          }
+        },
+        "new-earbuds-real@webcam": {
+          "images": 17,
+          "detectedAt": {
+            "0.25": 0.235,
+            "0.35": 0.176,
+            "0.5": 0.176,
+            "0.65": 0.059
+          }
+        },
+        "new-earphone-products": {
+          "images": 30,
+          "detectedAt": {
+            "0.25": 0.8,
+            "0.35": 0.733,
+            "0.5": 0.633,
+            "0.65": 0.333
+          }
+        },
+        "new-earphone-products@webcam": {
+          "images": 30,
+          "detectedAt": {
+            "0.25": 0.767,
+            "0.35": 0.7,
+            "0.5": 0.6,
+            "0.65": 0.433
+          }
+        },
+        "object": {
+          "images": 107,
+          "detectedAt": {
+            "0.25": 0.935,
+            "0.35": 0.897,
+            "0.5": 0.729,
+            "0.65": 0.542
+          }
+        },
+        "object@webcam": {
+          "images": 107,
+          "detectedAt": {
+            "0.25": 0.907,
+            "0.35": 0.813,
+            "0.5": 0.71,
+            "0.65": 0.495
+          }
+        },
+        "positive": {
+          "images": 27,
+          "detectedAt": {
+            "0.25": 0.926,
+            "0.35": 0.889,
+            "0.5": 0.519,
+            "0.65": 0.259
+          }
+        },
+        "positive@webcam": {
+          "images": 27,
+          "detectedAt": {
+            "0.25": 0.926,
+            "0.35": 0.815,
+            "0.5": 0.593,
+            "0.65": 0.333
+          }
+        },
+        "rf-earbud-objects": {
+          "images": 8,
+          "detectedAt": {
+            "0.25": 0.75,
+            "0.35": 0.625,
+            "0.5": 0.25,
+            "0.65": 0.125
+          }
+        },
+        "rf-earbud-objects@webcam": {
+          "images": 8,
+          "detectedAt": {
+            "0.25": 0.5,
+            "0.35": 0.375,
+            "0.5": 0.25,
+            "0.65": 0.25
+          }
+        },
+        "rf-earphones": {
+          "images": 9,
+          "detectedAt": {
+            "0.25": 0.667,
+            "0.35": 0.667,
+            "0.5": 0.333,
+            "0.65": 0.111
+          }
+        },
+        "rf-earphones@webcam": {
+          "images": 9,
+          "detectedAt": {
+            "0.25": 0.556,
+            "0.35": 0.444,
+            "0.5": 0.333,
+            "0.65": 0.111
+          }
+        },
+        "rf-headphones": {
+          "images": 82,
+          "detectedAt": {
+            "0.25": 0.988,
+            "0.35": 0.951,
+            "0.5": 0.866,
+            "0.65": 0.695
+          }
+        },
+        "rf-headphones@webcam": {
+          "images": 82,
+          "detectedAt": {
+            "0.25": 0.902,
+            "0.35": 0.854,
+            "0.5": 0.78,
+            "0.65": 0.512
+          }
+        },
+        "rf-mixed": {
+          "images": 11,
+          "detectedAt": {
+            "0.25": 0.636,
+            "0.35": 0.545,
+            "0.5": 0.182,
+            "0.65": 0.182
+          }
+        },
+        "rf-mixed@webcam": {
+          "images": 11,
+          "detectedAt": {
+            "0.25": 0.636,
+            "0.35": 0.636,
+            "0.5": 0.364,
+            "0.65": 0.182
+          }
+        },
+        "worn-no-head-box": {
+          "images": 4,
+          "detectedAt": {
+            "0.25": 0.75,
+            "0.35": 0.75,
+            "0.5": 0.75,
+            "0.65": 0.75
+          }
+        },
+        "worn-no-head-box@webcam": {
+          "images": 4,
+          "detectedAt": {
+            "0.25": 0.75,
+            "0.35": 0.5,
+            "0.5": 0.5,
+            "0.65": 0.5
+          }
+        }
+      },
+      "ownPhotos": {
+        "headphones-on-ears": 0.439,
+        "headphones-around-neck": 0.803,
+        "wired-earphones-frontal": 0.0,
+        "wired-earphones-side": 0.493,
+        "no-accessory": 0.0,
+        "phone-in-hand-webcam": 0.0,
+        "phone-in-hand-desk": 0.0
+      }
+    }
+  ]
+}

@@ -102,6 +102,30 @@ MODELS["headphone-detection-v5"] = {
 }
 
 
+MODELS["headphone-detection-v6"] = {
+    "dataset": "headphones-public-v6",
+    "init": "headphone-detection-v5/best.pt",
+    "patience": 10,
+    "classes": ["headphones", "earbuds"],
+    "status": "experimental: v5's data plus five more Roboflow projects (earbud/headphone products, real-world earbuds, worn-head crops with confirmed device boxes); two classes; input 640",
+    "description": "YOLO26n fine-tuned from headphone-detection-v5 at input 640 on v5's data plus five Roboflow projects added 2026-12-01 (flexx earphone-detection, fadwa headphones-earbuds, s-workspace earphones-detection, saakshi earphones, just-a-guy headphone-earphone-detection-v2 as head crops): headphones and earbuds (two classes).",
+    "source": "models/scripts/train_headphones.py on datasets/headphones-public-v6 (see headphone-detection-v6/MODEL_CARD.md)",
+    "licence": MODELS["headphone-detection-v3"]["licence"] + " Added 2026-12-01: Roboflow Universe datasets under CC BY 4.0 and public domain (see datasets/headphones-public-v6/build-report.json).",
+}
+
+
+MODELS["headphone-detection-v8"] = {
+    "dataset": "headphones-public-v8",
+    "init": "headphone-detection-v6/best.pt",
+    "patience": 10,
+    "classes": ["headphones", "earbuds"],
+    "status": "experimental: v6 fine-tuned with small-scale copies (earbuds 6-20 camera pixels, at the size the app's head crop and ear close-up give them), plus headphone and device-free copies made the same way; two classes; input 640",
+    "description": "YOLO26n fine-tuned from headphone-detection-v6 at input 640 on v6's data plus small-scale copies made like webcam head crops and ear close-ups (scripts/build_headphone_dataset_v8.py): headphones and earbuds (two classes).",
+    "source": "models/scripts/train_headphones.py on datasets/headphones-public-v8 (see headphone-detection-v8/MODEL_CARD.md)",
+    "licence": MODELS["headphone-detection-v6"]["licence"],
+}
+
+
 def trained_imgsz(weights: Path, default: int) -> int:
     """Input size a saved model was trained at (from its training/args.yaml), for fair baselines."""
     args = weights.parent / "training" / "args.yaml"

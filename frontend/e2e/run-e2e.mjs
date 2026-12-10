@@ -8,7 +8,7 @@
  *   E2E_EXPECT_LIVENESS="not confirmed"     (wait up to 35 s for this liveness verdict)
  *   E2E_EXPECT_HEADPHONES=yes|no            (the experimental headphone check must / must not find any)
  *   E2E_MODULES='{"headphones":false}'     (switch modules off)
- *   E2E_HEADPHONE_MODELS=v1v3|v1v5|v1+v3|v4|v5|v5+v3|v3|both|v2|v1  (choose the headphone model(s))
+ *   E2E_HEADPHONE_MODELS=v8|v6|v6+v3|v1v3|v1v5|v1+v3|v4|v5|v5+v3|v3|both|v2|v1  (choose the headphone model(s))
  *   E2E_SAMPLE_PHONE=15                     (report how often a phone is found over 15 s of YOLO frames)
  *
  * Starts the backend (from ../backend/dist, in-memory database) unless one already answers on
@@ -87,7 +87,7 @@ try {
   // The ear check pop-up would cover the page these checks click on; it has its own test
   // (run-ear-check.mjs).
   await page.addInitScript(() => localStorage.setItem('proctoring.earCheckOnStart', 'no'));
-  // E2E_HEADPHONE_MODELS=v1v3|v1v5|v1+v3|v4|v5|v5+v3|v3|both|v2|v1 picks the headphone model(s) (default: the app's).
+  // E2E_HEADPHONE_MODELS=v8|v6|v6+v3|v1v3|v1v5|v1+v3|v4|v5|v5+v3|v3|both|v2|v1 picks the headphone model(s) (default: the app's).
   if (process.env.E2E_HEADPHONE_MODELS) {
     await page.addInitScript((m) => localStorage.setItem('proctoring.headphoneModels', m), process.env.E2E_HEADPHONE_MODELS);
   }
@@ -180,7 +180,8 @@ try {
   if (process.env.E2E_EXPECT_HEADPHONES) {
     const expected = process.env.E2E_EXPECT_HEADPHONES === 'yes';
     const detail = await text('[data-testid="headphone-details"]');
-    check(headphones.startsWith('detected') === expected, `headphones: "${headphones}" (expected ${expected ? 'detected' : 'none'}; ${detail})`);
+    // One-class models show "detected (0.64)"; two-class models (v5, v6) name the device.
+    check(/^(detected|headphones|earbuds) \(/.test(headphones) === expected, `headphones: "${headphones}" (expected ${expected ? 'detected' : 'none'}; ${detail})`);
   }
   // E2E_SAMPLE_PHONE=<seconds>: how often a phone is found over many YOLO frames (one snapshot
   // says little when scores sit near the 0.3 threshold).

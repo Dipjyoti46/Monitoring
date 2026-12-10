@@ -1,6 +1,6 @@
 """
-Fuses headphone-detection-v1 with a 640 model (v3 by default, or v5) into ONE ONNX model,
-headphone-detection-v1v3 / -v1v5: one file, one input, one output, one inference call, that does
+Fuses headphone-detection-v1 with a 640 model (v3 by default, or v5 / v6) into ONE ONNX model,
+headphone-detection-v1v3 / -v1v5 / -v1v6: one file, one input, one output, one inference call, that does
 exactly what running both does.
 
 Inside the graph the 640x640 head crop goes to v3 as it is, and resized to 416x416 to v1 (the
@@ -11,8 +11,9 @@ v1 or v3 could do is lost; the app removes duplicate boxes of the same object.
 
     python scripts/fuse_headphone_models.py                  # v1 + v3 -> headphone-detection-v1v3
     python scripts/fuse_headphone_models.py --second v5      # v1 + v5 -> headphone-detection-v1v5
+    python scripts/fuse_headphone_models.py --second v6      # v1 + v6 -> headphone-detection-v1v6
 
-v5 has two classes (0 headphones, 1 earbuds); v1's one class is 0 "headphones", so its boxes keep
+v5 and v6 have two classes (0 headphones, 1 earbuds); v1's one class is 0 "headphones", so its boxes keep
 their meaning (v1 finds over-ear headphones; it rarely finds earbuds).
 
 Writes models/headphone-detection-v1<second>/ (ONNX, metrics.json) and the registry entry, after
@@ -45,6 +46,10 @@ SECOND = {
     "v5": {
         "status": "experimental: v1 and v5 fused into one ONNX model (no retraining); does what v1 + v5 together do: v1's steady over-ear detection, v5's earbuds (two classes)",
         "description": "headphone-detection-v1 (over-ear headphones) and headphone-detection-v5 (headphones and earbuds, two classes) in one graph: v5 on the 640 crop, v1 on it resized to 416, boxes concatenated (v1's boxes as class 0, headphones).",
+    },
+    "v6": {
+        "status": "experimental: v1 and v6 fused into one ONNX model (no retraining); does what v1 + v6 together do: v1's steady over-ear detection, v6's headphones and earbuds (two classes)",
+        "description": "headphone-detection-v1 (over-ear headphones) and headphone-detection-v6 (headphones and earbuds, two classes) in one graph: v6 on the 640 crop, v1 on it resized to 416, boxes concatenated (v1's boxes as class 0, headphones).",
     },
 }
 # Set in main() from --second.

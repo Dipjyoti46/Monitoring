@@ -227,6 +227,10 @@ export function EarCheckDialog({
         Checks both ears for earbuds or headphones. The camera frames from 10 s before to 10 s after the check are
         kept in this browser only.
       </p>
+      <p className="muted" data-testid="ear-lighting-tip">
+        For a reliable check, face a light and avoid a bright window behind you: small earbuds in a dark ear can be
+        missed.
+      </p>
       <div className="ear-dialog-body">
         <video ref={previewRef} className="ear-preview" muted playsInline aria-label="Camera preview" />
         <div>
@@ -245,6 +249,13 @@ export function EarCheckDialog({
           {summary && (
             <p className="ear-verdict" data-testid="ear-verdict" data-verdict={summary.verdict} role="status">
               {VERDICT_TEXT[summary.verdict]}
+            </p>
+          )}
+          {summary?.verdict === 'clear' && (
+            // "Not seen" is not "not worn": the models miss some earbuds, more in dim or backlit images.
+            <p className="muted" data-testid="ear-clear-note">
+              Not a guarantee: small or dark earbuds can be missed, especially with a light behind you. Look at the
+              close-ups below.
             </p>
           )}
         </div>
