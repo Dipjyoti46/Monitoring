@@ -1,0 +1,2 @@
+14d310f056e66b0fe2289c99559c9b0e657504f423ab910ffd470ab6ac7920f7 *assets/models/headphones-v8-640-fp32.onnx
+64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff *assets/mediapipe/face_landmarker/face_landmarker.task
